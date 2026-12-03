@@ -51,9 +51,9 @@ $allModules = [
 ];
 
 // Modul yang BOLEH diakses per role fungsi.
-// Role "user" (Pengguna Biasa): hanya Dashboard + KMS.
+// Role "user" (Pengguna Biasa): hanya Dashboard + KMS + Report Check-In milik sendiri.
 $allow = [
-    'user' => ['dashboard', 'kms-document'],
+    'user' => ['dashboard', 'kms-document', 'checkin-report'],
     'tanaman' => ['dashboard', 'lhp', 'lhp-report', 'kunjungan', 'checkin-report', 'blok'],
     'finance' => ['dashboard', 'voucher', 'voucher-status', 'vendor'],
     'sekretaris' => ['dashboard', 'surat', 'surat-template'],
@@ -64,6 +64,11 @@ $restrict = [];
 
 // Pengguna Biasa: KMS hanya baca + tanya jawab, tanpa tulis/hapus.
 $restrict['user']['kms-document'] = ['create', 'save', 'update', 'delete'];
+
+// Pengguna Biasa di Report Check-In: hanya lihat/cetak/unduh milik sendiri,
+// tanpa tulis/hapus. Pembatasan "milik sendiri" ditegakkan di controller
+// (scope user_id) + getShow.
+$restrict['user']['checkin-report'] = ['create', 'save', 'update', 'delete'];
 
 foreach ($allow as $role => $modules) {
     foreach (array_diff($allModules, $modules) as $blocked) {

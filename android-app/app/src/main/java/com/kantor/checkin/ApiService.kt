@@ -32,7 +32,7 @@ data class CheckinItem(
     val created_at: String,
     val status: String? = null,
     val failure_reason: String? = null,
-    // Keterangan kegiatan dari HP, mis. "melakukan pruning B45".
+    // Keterangan kegiatan dari HP.
     val checkin_keterangan: String? = null
 )
 data class PagedCheckins(val data: List<CheckinItem>)
@@ -61,7 +61,7 @@ data class VisitPoint(
     val objek: String? = null,
     val kebun: String? = null,
     val polygon: String? = null,
-    // Keterangan kegiatan titik, mis. "melakukan pruning B45".
+    // Keterangan kegiatan titik.
     val keterangan: String? = null
 )
 data class VisitPointsRes(val date: String, val data: List<VisitPoint>)

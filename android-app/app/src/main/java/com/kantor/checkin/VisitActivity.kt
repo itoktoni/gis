@@ -229,7 +229,7 @@ class VisitActivity : AppCompatActivity() {
         box.addView(infoRow("Area", if (!p.polygon.isNullOrBlank()) "Polygon 🗺️" else "${p.radius_m} m"))
         box.addView(infoRow("Jarak dari saya", if (d == null) "GPS null" else fmtDist(d)))
         box.addView(infoRow("Koordinat", "%.6f, %.6f".format(p.latitude, p.longitude)))
-        // Keterangan kegiatan titik, mis. "melakukan pruning B45".
+        // Keterangan kegiatan titik.
         if (!p.keterangan.isNullOrBlank()) box.addView(infoRow("Keterangan", p.keterangan))
         box.addView(statusBadge(if (d == null) "Menunggu GPS..." else if (inRange) "✅ Dalam jangkauan" else "⚠️ Di luar jangkauan"))
 

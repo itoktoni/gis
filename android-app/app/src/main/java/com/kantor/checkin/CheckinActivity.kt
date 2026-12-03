@@ -140,7 +140,7 @@ class CheckinActivity : AppCompatActivity() {
         intent.getStringExtra("kunjungan_name")?.takeIf { it.isNotEmpty() }?.let {
             tvStatus.text = "📍 Titik: $it"
         }
-        // Keterangan kegiatan titik (mis. "melakukan pruning B45") dijadikan
+        // Keterangan kegiatan titik dijadikan
         // isi awal kolom keterangan — user tetap boleh mengedit sebelum kirim.
         intent.getStringExtra("kunjungan_keterangan")?.takeIf { it.isNotBlank() }?.let {
             val et = findViewById<android.widget.EditText>(R.id.etKeterangan)
@@ -519,7 +519,7 @@ class CheckinActivity : AppCompatActivity() {
                 tvStatus.text = "Mengirim..."
                 val ts = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(Date())
                 val vpId = intent.getStringExtra("kunjungan_id")
-                // Keterangan kegiatan yang diketik user, mis. "melakukan pruning B45".
+                // Keterangan kegiatan yang diketik user.
                 val ket = keterangan()
                 val mock = isMockLocation(loc)
                 // Lokasi independen: NETWORK_PROVIDER (menara/WiFi), umumnya tak ikut dipalsukan.
@@ -698,7 +698,7 @@ class CheckinActivity : AppCompatActivity() {
     fun pendingCount(): Int =
         File(filesDir, "pending").listFiles { f -> f.name.endsWith(".meta.bin") }?.size ?: 0
 
-    /** Keterangan kegiatan yang diketik user (mis. "melakukan pruning B45"). */
+    /** Keterangan kegiatan yang diketik user. */
     private fun keterangan(): String =
         findViewById<android.widget.EditText>(R.id.etKeterangan)?.text?.toString()?.trim()?.take(1000) ?: ""
 
@@ -836,7 +836,7 @@ class CheckinActivity : AppCompatActivity() {
             val smallPaint = android.graphics.Paint().apply {
                 color = android.graphics.Color.WHITE; textSize = smallPx; isAntiAlias = true
             }
-            // Keterangan kegiatan (mis. "melakukan pruning B45") — kuning, di bawah tanggal.
+            // Keterangan kegiatan — kuning, di bawah tanggal.
             val ketPaint = android.graphics.Paint().apply {
                 color = android.graphics.Color.parseColor("#FFD54F"); textSize = smallPx
                 typeface = android.graphics.Typeface.DEFAULT_BOLD; isAntiAlias = true

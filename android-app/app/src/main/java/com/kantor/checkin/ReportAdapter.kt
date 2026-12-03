@@ -41,7 +41,7 @@ class ReportAdapter(
         // Waktu dalam WIB — server mengirim UTC, jangan dibaca apa adanya (TimeFmt).
         h.time.text = TimeFmt.pretty(it.created_at)
         h.addr.text = it.address ?: "%.5f, %.5f".format(it.latitude, it.longitude)
-        // Keterangan kegiatan, mis. "melakukan pruning B45".
+        // Keterangan kegiatan.
         h.ket.visibility = if (it.checkin_keterangan.isNullOrBlank()) View.GONE else View.VISIBLE
         h.ket.text = it.checkin_keterangan
         // Hanya 2 label: VALID vs DI LUAR JANGKAUAN (fake dipetakan ke luar jangkauan).

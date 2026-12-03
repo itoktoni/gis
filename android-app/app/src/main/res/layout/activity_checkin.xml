@@ -132,7 +132,7 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="10dp" />
 
-        <!-- Keterangan kegiatan check-in, mis. "melakukan pruning B45" -->
+        <!-- Keterangan kegiatan check-in -->
         <TextView
             android:text="Keterangan Kegiatan"
             android:textSize="12sp" android:textStyle="bold"
@@ -141,7 +141,7 @@
             android:layout_marginTop="12dp" />
 
         <EditText android:id="@+id/etKeterangan"
-            android:hint="Mis. melakukan pruning B45"
+            android:hint="Keterangan kegiatan (opsional)"
             android:inputType="textCapSentences|textMultiLine"
             android:minLines="1" android:maxLines="3"
             android:textSize="13sp"

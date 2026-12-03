@@ -28,7 +28,9 @@ class CheckinReportController extends Controller
     {
         $default = [
             'model' => $this->model,
-            'userOptions' => User::orderBy('name')->pluck('name', 'id')->all(),
+            'userOptions' => $this->isOwnOnly()
+                ? User::where('id', auth()->id())->orderBy('name')->pluck('name', 'id')->all()
+                : User::orderBy('name')->pluck('name', 'id')->all(),
             'statusOptions' => [
                 'valid' => 'Valid',
                 'invalid' => 'Di Luar Jangkauan',
@@ -47,6 +49,7 @@ class CheckinReportController extends Controller
     {
         $query = $this->model->with(['hasUser', 'hasKunjungan']);
 
+        $this->scopeOwn($query);
         if (request()->filled('user_id')) {
             $query->where('user_id', request()->input('user_id'));
         }
@@ -119,6 +122,10 @@ class CheckinReportController extends Controller
     public function getShow(GeneralRequest $request, $id)
     {
         $checkin = $this->model->with(['hasUser', 'hasKunjungan'])->findOrFail($id);
+        // Pengguna Biasa hanya boleh membuka detail miliknya sendiri.
+        if ($this->isOwnOnly() && (int) $checkin->user_id !== (int) auth()->id()) {
+            abort(403);
+        }
         $kunjungan = Kunjungan::where('kunjungan_id_checkin', $checkin->id)->first();
 
         return $this->views($this->template(), array_merge($this->share(), [
@@ -237,6 +244,23 @@ class CheckinReportController extends Controller
         ]);
     }
 
+    /**
+     * true bila user login adalah Pengguna Biasa (role 'user'):
+     * hanya boleh melihat data miliknya sendiri.
+     */
+    private function isOwnOnly(): bool
+    {
+        return auth()->check() && (auth()->user()->role ?? null) === 'user';
+    }
+
+    /** Paksa scope milik sendiri untuk Pengguna Biasa (abaikan filter user_id). */
+    private function scopeOwn($query): void
+    {
+        if ($this->isOwnOnly()) {
+            $query->where('user_id', auth()->id());
+        }
+    }
+
     /** Filter jenis: checkin (tanpa titik) vs kunjungan (memakai titik). */
     private function applyJenisFilter($query, $request = null): void
     {
@@ -251,6 +275,7 @@ class CheckinReportController extends Controller
     private function filteredQuery(GeneralRequest|Request $request)
     {
         $query = $this->model->with(['hasUser', 'hasKunjungan']);
+        $this->scopeOwn($query);
         $this->applyJenisFilter($query, $request);
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->input('user_id'));

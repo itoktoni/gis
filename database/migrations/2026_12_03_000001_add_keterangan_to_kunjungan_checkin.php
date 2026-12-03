@@ -10,14 +10,14 @@ return new class extends Migration
     {
         Schema::table('kunjungan', function (Blueprint $table) {
             if (! Schema::hasColumn('kunjungan', 'kunjungan_keterangan')) {
-                // Keterangan kegiatan titik kunjungan, mis. "melakukan pruning B45".
+                // Keterangan kegiatan titik kunjungan.
                 $table->text('kunjungan_keterangan')->nullable()->after('kunjungan_nama');
             }
         });
 
         Schema::table('checkin', function (Blueprint $table) {
             if (! Schema::hasColumn('checkin', 'checkin_keterangan')) {
-                // Keterangan kegiatan saat check-in (diisi dari HP), mis. "melakukan pruning B45".
+                // Keterangan kegiatan saat check-in (diisi dari HP).
                 $table->text('checkin_keterangan')->nullable()->after('address');
             }
         });

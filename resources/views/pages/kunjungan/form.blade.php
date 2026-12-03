@@ -10,7 +10,7 @@
                 <x-select col="12" name="user_ids[]" label="User (bisa pilih banyak)" :options="$userOptions" :multiple="true" class="search" :default="$model?->assignedUserIds() ?? []" helper="Satu titik untuk banyak satpam. Anggota pertama menjadi penanggung jawab utama." />
                 <x-input col="6" name="kunjungan_tanggal" label="Tanggal & Jam (kosongkan = selamanya)" type="datetime-local" />
                 <x-input col="12" name="kunjungan_nama" label="Nama Titik" />
-                <x-textarea col="12" name="kunjungan_keterangan" label="Keterangan" :rows="2" placeholder="Mis. melakukan pruning B45" helper="Kegiatan yang dilakukan di titik ini — ikut tampil di aplikasi HP." />
+                <x-textarea col="12" name="kunjungan_keterangan" label="Keterangan" :rows="2" placeholder="Keterangan kegiatan (opsional)" helper="Kegiatan yang dilakukan di titik ini — ikut tampil di aplikasi HP." />
                 <x-select col="6" name="kunjungan_id_kebun" label="Kebun" :options="$kebunOptions" class="search" />
                 <x-select col="6" name="kunjungan_id_objek" label="Objek / POS" :options="$objekOptions" class="search" />
                 <x-input col="4" name="kunjungan_lat" label="Latitude" type="number" step="any" />
