@@ -77,6 +77,13 @@
                         android:maxLines="1" android:ellipsize="end"
                         android:layout_width="match_parent" android:layout_height="wrap_content" />
 
+                    <TextView android:id="@+id/tvPrevKet"
+                        android:textSize="12sp" android:textStyle="bold"
+                        android:textColor="#FFD54F"
+                        android:text=""
+                        android:maxLines="2" android:ellipsize="end"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" />
+
                     <TextView android:id="@+id/tvPrevAddr"
                         android:textSize="11sp"
                         android:textColor="@color/white"
@@ -124,6 +131,25 @@
             android:visibility="gone"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="10dp" />
+
+        <!-- Keterangan kegiatan check-in, mis. "melakukan pruning B45" -->
+        <TextView
+            android:text="Keterangan Kegiatan"
+            android:textSize="12sp" android:textStyle="bold"
+            android:textColor="@color/apn_text_muted"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <EditText android:id="@+id/etKeterangan"
+            android:hint="Mis. melakukan pruning B45"
+            android:inputType="textCapSentences|textMultiLine"
+            android:minLines="1" android:maxLines="3"
+            android:textSize="13sp"
+            android:textColor="@color/apn_text"
+            android:backgroundTint="@color/apn_primary"
+            android:padding="10dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
 
         <LinearLayout
             android:orientation="horizontal"

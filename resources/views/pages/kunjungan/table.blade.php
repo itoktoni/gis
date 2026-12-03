@@ -66,6 +66,12 @@
                                 <p class="text-[10px] text-on-surface-variant uppercase tracking-wide mb-0.5">Koordinat</p>
                                 <p class="text-xs font-medium text-on-surface">{{ $table->kunjungan_lat }}, {{ $table->kunjungan_lng }}</p>
                             </div>
+                            @if($table->kunjungan_keterangan)
+                            <div class="col-span-2">
+                                <p class="text-[10px] text-on-surface-variant uppercase tracking-wide mb-0.5">Keterangan</p>
+                                <p class="text-xs font-medium text-on-surface">{{ $table->kunjungan_keterangan }}</p>
+                            </div>
+                            @endif
                         </div>
                         <div class="flex items-center justify-between pt-2 border-t border-outline-variant/50">
                             <span class="text-[9px] font-mono text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">{{ $table->field_primary }}</span>

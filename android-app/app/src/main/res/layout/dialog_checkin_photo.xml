@@ -2,12 +2,16 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical"
     android:padding="16dp"
-    android:layout_width="match_parent" android:layout_height="wrap_content">
+    android:layout_width="match_parent" android:layout_height="match_parent">
 
+    <!-- Foto tampil UTUH (fitCenter, bukan centerCrop yang memotong tepi).
+         Tinggi menyerap sisa ruang dialog (weight=1) — dialog dibuat besar
+         via window.setLayout() di ReportActivity. -->
     <ImageView android:id="@+id/dlgPhoto"
-        android:layout_width="match_parent" android:layout_height="280dp"
-        android:scaleType="centerCrop"
-        android:background="@color/apn_primary_light" />
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scaleType="fitCenter"
+        android:background="#1A2333" />
 
     <TextView android:id="@+id/dlgAddr"
         android:textSize="13sp"

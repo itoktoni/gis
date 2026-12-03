@@ -5,7 +5,7 @@
         <x-card label="Import Titik Kunjungan dari Excel/CSV" :noGrid="true">
             <div class="rounded-xl bg-surface-container px-4 py-3 mb-4 text-sm text-on-surface-variant">
                 <p class="font-semibold text-on-surface mb-1">Format header (baris 1):</p>
-                <p class="font-mono text-xs">Nama Titik | User (Email) | Kebun | Objek | Tanggal (Y-m-d H:i) | Latitude | Longitude | Radius (m) | Status</p>
+                <p class="font-mono text-xs">Nama Titik | Keterangan | User (Email) | Kebun | Objek | Tanggal (Y-m-d H:i) | Latitude | Longitude | Radius (m) | Status</p>
                 <ul class="text-xs mt-2 list-disc pl-5 space-y-1">
                     <li>Pemisah kolom otomatis: koma / titik-koma / tab / pipe (copy-paste dari Excel bisa disimpan sebagai .txt/.csv).</li>
                     <li>Angka gaya Indonesia diterima: koma desimal ("-2,719885") maupun titik ribuan ("111.643.005").</li>

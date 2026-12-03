@@ -143,6 +143,7 @@ class AbsensiController extends Controller
                 'status' => $k->kunjungan_status ?? 'pending',
                 'objek' => $k->hasObjek?->objek_nama,
                 'kebun' => $k->hasKebun?->kebun_nama,
+                'keterangan' => $k->kunjungan_keterangan,
                 'date' => $k->kunjungan_tanggal?->format('Y-m-d'),
             ]);
 
@@ -161,6 +162,7 @@ class AbsensiController extends Controller
             'longitude' => 'required|numeric|between:-180,180',
             'accuracy' => 'nullable|numeric|min:0|max:100000',
             'address' => 'nullable|string|max:500',
+            'checkin_keterangan' => 'nullable|string|max:1000',
             'client_timestamp' => 'required|date',
             'payload' => 'required|string',
             'hmac' => 'required|string|size:64',
@@ -462,6 +464,9 @@ class AbsensiController extends Controller
             'accuracy' => $validated['accuracy'] ?? null,
             'selisih_radius_m' => $selisihRadius,
             'address' => $address,
+            'checkin_keterangan' => isset($validated['checkin_keterangan'])
+                ? mb_substr(trim($validated['checkin_keterangan']), 0, 1000)
+                : null,
             'client_timestamp' => $validated['client_timestamp'] ?? null,
             'photo_path' => 'checkins/'.$filename,
             'status' => $status,

@@ -72,11 +72,14 @@
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="10dp">
 
-        <Button android:id="@+id/btnToday" android:text="HARI"
+        <Button
+            android:id="@+id/btnToday"
             style="@style/APN.Button.Outlined"
-            android:layout_width="0dp" android:layout_weight="1"
+            android:layout_width="0dp"
             android:layout_height="48dp"
-            android:layout_marginEnd="4dp" />
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:text="Hari" />
 
         <Button android:id="@+id/btnWeek" android:text="MGGU"
             style="@style/APN.Button.Outlined"

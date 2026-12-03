@@ -18,12 +18,14 @@ class Kunjungan extends BaseModel
 
     protected $fillable = [
         'kunjungan_id_user', 'kunjungan_id_objek', 'kunjungan_id_kebun',
-        'kunjungan_tanggal', 'kunjungan_nama', 'kunjungan_lat', 'kunjungan_lng',
+        'kunjungan_tanggal', 'kunjungan_nama', 'kunjungan_keterangan',
+        'kunjungan_lat', 'kunjungan_lng',
         'kunjungan_radius_m', 'kunjungan_polygon', 'kunjungan_status', 'kunjungan_id_checkin',
     ];
 
     public static $filterColumns = [
         'kunjungan_nama' => 'Nama',
+        'kunjungan_keterangan' => 'Keterangan',
         'kunjungan_tanggal' => 'Tanggal',
         'kunjungan_status' => 'Status',
     ];
@@ -31,6 +33,7 @@ class Kunjungan extends BaseModel
     public static $sortColumns = [
         'kunjungan_tanggal',
         'kunjungan_nama',
+        'kunjungan_keterangan',
         'kunjungan_status',
     ];
 
@@ -56,6 +59,7 @@ class Kunjungan extends BaseModel
             'user_ids.*' => 'exists:users,id',
             'kunjungan_tanggal' => 'nullable|date',
             'kunjungan_nama' => 'required|string|max:255',
+            'kunjungan_keterangan' => 'nullable|string|max:1000',
             'kunjungan_lat' => 'required|numeric|between:-90,90',
             'kunjungan_lng' => 'required|numeric|between:-180,180',
             'kunjungan_radius_m' => 'nullable|integer|min:10|max:5000',

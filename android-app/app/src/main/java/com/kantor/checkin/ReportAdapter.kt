@@ -7,8 +7,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
-import java.text.SimpleDateFormat
-import java.util.*
 
 class ReportAdapter(
     private val baseUrl: String,
@@ -25,6 +23,7 @@ class ReportAdapter(
         val photo: ImageView = v.findViewById(R.id.itemPhoto)
         val time: TextView = v.findViewById(R.id.itemTime)
         val addr: TextView = v.findViewById(R.id.itemAddr)
+        val ket: TextView = v.findViewById(R.id.itemKeterangan)
         val status: TextView = v.findViewById(R.id.itemStatus)
     }
 
@@ -39,8 +38,12 @@ class ReportAdapter(
             crossfade(true)
             placeholder(android.R.drawable.ic_menu_gallery)
         }
-        h.time.text = prettyTime(it.created_at)
+        // Waktu dalam WIB — server mengirim UTC, jangan dibaca apa adanya (TimeFmt).
+        h.time.text = TimeFmt.pretty(it.created_at)
         h.addr.text = it.address ?: "%.5f, %.5f".format(it.latitude, it.longitude)
+        // Keterangan kegiatan, mis. "melakukan pruning B45".
+        h.ket.visibility = if (it.checkin_keterangan.isNullOrBlank()) View.GONE else View.VISIBLE
+        h.ket.text = it.checkin_keterangan
         // Hanya 2 label: VALID vs DI LUAR JANGKAUAN (fake dipetakan ke luar jangkauan).
         val isValid = it.status.equals("valid", ignoreCase = true)
         h.status.text = if (isValid) "✓ VALID" else "⚠ DI LUAR JANGKAUAN"
@@ -51,10 +54,4 @@ class ReportAdapter(
         )
         h.itemView.setOnClickListener { onClick(items[h.bindingAdapterPosition]) }
     }
-
-    private fun prettyTime(iso: String): String = try {
-        val inFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
-        val d = inFmt.parse(iso.substring(0, 19)) ?: Date()
-        SimpleDateFormat("dd MMM yyyy HH:mm", Locale("in", "ID")).format(d)
-    } catch (_: Exception) { iso }
 }

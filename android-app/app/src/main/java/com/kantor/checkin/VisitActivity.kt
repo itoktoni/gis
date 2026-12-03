@@ -229,6 +229,8 @@ class VisitActivity : AppCompatActivity() {
         box.addView(infoRow("Area", if (!p.polygon.isNullOrBlank()) "Polygon 🗺️" else "${p.radius_m} m"))
         box.addView(infoRow("Jarak dari saya", if (d == null) "GPS null" else fmtDist(d)))
         box.addView(infoRow("Koordinat", "%.6f, %.6f".format(p.latitude, p.longitude)))
+        // Keterangan kegiatan titik, mis. "melakukan pruning B45".
+        if (!p.keterangan.isNullOrBlank()) box.addView(infoRow("Keterangan", p.keterangan))
         box.addView(statusBadge(if (d == null) "Menunggu GPS..." else if (inRange) "✅ Dalam jangkauan" else "⚠️ Di luar jangkauan"))
 
         // Tombol posisi saya (di atas map card)
@@ -529,6 +531,7 @@ class VisitActivity : AppCompatActivity() {
             Intent(this, CheckinActivity::class.java)
                 .putExtra("kunjungan_id", p.id)
                 .putExtra("kunjungan_name", p.name)
+                .putExtra("kunjungan_keterangan", p.keterangan)
                 .putExtra("kunjungan_lat", p.latitude)
                 .putExtra("kunjungan_lng", p.longitude)
                 .putExtra("kunjungan_radius", p.radius_m)

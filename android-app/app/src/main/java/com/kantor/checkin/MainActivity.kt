@@ -177,7 +177,7 @@ class MainActivity : AppCompatActivity() {
     // ---------- Dashboard widget ----------
     private var dashFrom: String? = null
     private var dashTo: String? = null
-    private var dashLabel = "HARI"
+    private var dashLabel = "D"
 
     private fun todayStr(): String =
         java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Calendar.getInstance().time)
@@ -185,25 +185,25 @@ class MainActivity : AppCompatActivity() {
     private fun setupDashboard() {
         if (dashFrom == null) { dashFrom = todayStr(); dashTo = todayStr() }
         markChip(R.id.chipToday)
-        findViewById<Button>(R.id.chipToday).setOnClickListener { setDashRange(todayStr(), todayStr(), "HARI", R.id.chipToday) }
+        findViewById<Button>(R.id.chipToday).setOnClickListener { setDashRange(todayStr(), todayStr(), "D", R.id.chipToday) }
         findViewById<Button>(R.id.chipWeek).setOnClickListener {
             val cal = java.util.Calendar.getInstance()
             val dow = (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7
             cal.add(java.util.Calendar.DAY_OF_YEAR, -dow)
             val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-            setDashRange(fmt.format(cal.time), todayStr(), "MGGU", R.id.chipWeek)
+            setDashRange(fmt.format(cal.time), todayStr(), "W", R.id.chipWeek)
         }
         findViewById<Button>(R.id.chipMonth).setOnClickListener {
             val cal = java.util.Calendar.getInstance()
             cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
             val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-            setDashRange(fmt.format(cal.time), todayStr(), "BLN", R.id.chipMonth)
+            setDashRange(fmt.format(cal.time), todayStr(), "M", R.id.chipMonth)
         }
         findViewById<Button>(R.id.chipYear).setOnClickListener {
             val cal = java.util.Calendar.getInstance()
             cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
             val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-            setDashRange(fmt.format(cal.time), todayStr(), "THN", R.id.chipYear)
+            setDashRange(fmt.format(cal.time), todayStr(), "Y", R.id.chipYear)
         }
         findViewById<Button>(R.id.chipRange).setOnClickListener { showRangeDialog() }
     }

@@ -143,10 +143,13 @@ class CheckinReportController extends Controller
     public function getPrint(GeneralRequest $request)
     {
         set_time_limit(0);
-        if (! $request->filled('from') && ! $request->filled('to')) {
-            $request->merge(['from' => now()->startOfMonth()->toDateString(), 'to' => now()->toDateString()]);
+        if ($request->filled('from') || $request->filled('to')) {
+            $data = $this->filteredQuery($request)->orderBy('created_at')->get();
+        } else {
+            // Tanpa filter tanggal: tampilkan 200 terbaru (bukan bulan berjalan saja)
+            // agar halaman tidak kosong bila data terakhir di luar bulan ini.
+            $data = $this->filteredQuery($request)->latest('created_at')->limit(200)->get();
         }
-        $data = $this->filteredQuery($request)->orderBy('created_at')->get();
         $summary = $this->buildSummary($request);
 
         return $this->views($this->template(), [
@@ -158,10 +161,13 @@ class CheckinReportController extends Controller
     public function getExportPdf(GeneralRequest $request)
     {
         set_time_limit(0);
-        if (! $request->filled('from') && ! $request->filled('to')) {
-            $request->merge(['from' => now()->startOfMonth()->toDateString(), 'to' => now()->toDateString()]);
+        if ($request->filled('from') || $request->filled('to')) {
+            $data = $this->filteredQuery($request)->orderBy('created_at')->get();
+        } else {
+            // Tanpa filter tanggal: 200 terbaru agar PDF tidak kosong
+            // bila data terakhir di luar bulan berjalan.
+            $data = $this->filteredQuery($request)->latest('created_at')->limit(200)->get();
         }
-        $data = $this->filteredQuery($request)->orderBy('created_at')->get();
         $summary = $this->buildSummary($request);
 
         $kop = \App\Services\ReportKopService::make('REPORT ABSEN', $request->only([
@@ -206,7 +212,7 @@ class CheckinReportController extends Controller
             echo '</tbody></table><br><h3>DETAIL ABSEN</h3>';
             echo '<table border="1"><thead><tr>'
                 .'<th>No.</th><th>Tanggal</th><th>Karyawan</th><th>Jenis</th><th>Titik Kunjungan</th><th>Status</th>'
-                .'<th>Selisih Radius (m)</th><th>Alamat</th>'
+                .'<th>Selisih Radius (m)</th><th>Alamat</th><th>Keterangan</th>'
                 .'</tr></thead><tbody>';
             $no = 0;
             $this->filteredQuery($request)->orderBy('created_at')->chunk(1000, function ($rows) use (&$no) {
@@ -219,7 +225,8 @@ class CheckinReportController extends Controller
                         .'<td>'.e($table->hasKunjungan?->kunjungan_nama ?? '-').'</td>'
                         .'<td>'.e($table->status).'</td>'
                         .'<td>'.e($table->selisih_radius_m ?? '-').'</td>'
-                        .'<td>'.e($table->address ?? '-').'</td></tr>';
+                        .'<td>'.e($table->address ?? '-').'</td>'
+                        .'<td>'.e($table->checkin_keterangan ?? '-').'</td></tr>';
                 }
                 flush();
             });

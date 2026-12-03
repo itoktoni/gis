@@ -18,7 +18,8 @@ class Checkin extends BaseModel
 
     protected $fillable = [
         'signature_id', 'user_id', 'kunjungan_id', 'latitude', 'longitude',
-        'accuracy', 'selisih_radius_m', 'address', 'client_timestamp', 'photo_path',
+        'accuracy', 'selisih_radius_m', 'address', 'checkin_keterangan',
+        'client_timestamp', 'photo_path',
         'status', 'failure_reason', 'payload_json', 'ip_address',
         'original_latitude', 'original_longitude', 'original_source', 'original_accuracy',
         'original_distance_m', 'original_address', 'original_map_url',
@@ -67,6 +68,7 @@ class Checkin extends BaseModel
         return [
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
+            'checkin_keterangan' => 'nullable|string|max:1000',
         ];
     }
 }

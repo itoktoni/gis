@@ -111,8 +111,14 @@
                     <dt class="text-on-surface-variant">Waktu HP</dt><dd class="col-span-2">{{ $model->client_timestamp?->format('d M Y H:i:s') ?? '-' }}</dd>
                     <dt class="text-on-surface-variant">Koordinat</dt><dd class="col-span-2 font-mono text-[13px]">{{ $model->latitude }}, {{ $model->longitude }} <span class="text-on-surface-variant">(±{{ $model->accuracy ?? '?' }} m)</span></dd>
                     <dt class="text-on-surface-variant">Alamat</dt><dd class="col-span-2">{{ $model->address ?? '-' }}</dd>
+                    @if($model->checkin_keterangan)
+                    <dt class="text-on-surface-variant">Keterangan</dt><dd class="col-span-2">{{ $model->checkin_keterangan }}</dd>
+                    @endif
                     @if($kunjungan)
                     <dt class="text-on-surface-variant">Titik kunjungan</dt><dd class="col-span-2">{{ $kunjungan->kunjungan_nama }} <span class="text-on-surface-variant">(radius {{ $kunjungan->kunjungan_radius_m }} m &middot; {{ $kunjungan->kunjungan_status }})</span></dd>
+                    @if($kunjungan->kunjungan_keterangan)
+                    <dt class="text-on-surface-variant">Keterangan titik</dt><dd class="col-span-2">{{ $kunjungan->kunjungan_keterangan }}</dd>
+                    @endif
                     <dt class="text-on-surface-variant">Selisih radius</dt>
                     <dd class="col-span-2 font-semibold {{ $model->selisih_radius_m !== null && $model->selisih_radius_m > 0 ? 'text-red-700' : 'text-green-700' }}">
                         @if($model->selisih_radius_m === null)

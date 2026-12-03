@@ -16,7 +16,8 @@ data class PendingItem(
     val lng: Double,
     val accuracy: Double?,
     val address: String?,
-    val ts: String
+    val ts: String,
+    val keterangan: String? = null
 )
 
 /** Antrean offline terenkripsi: baca daftar + kirim ke server. */
@@ -41,7 +42,8 @@ object SyncHelper {
                         lng = meta.getDouble("lng"),
                         accuracy = if (meta.isNull("accuracy")) null else meta.getDouble("accuracy"),
                         address = if (meta.isNull("address")) null else meta.getString("address"),
-                        ts = meta.optString("ts", "-")
+                        ts = meta.optString("ts", "-"),
+                        keterangan = meta.optString("keterangan", "").ifBlank { null }
                     )
                 )
             } catch (_: Exception) { }
@@ -76,11 +78,15 @@ object SyncHelper {
                     val part = okhttp3.MultipartBody.Part.createFormData(
                         "photo", "selfie.jpg", tmp.asRequestBody("image/jpeg".toMediaType()))
                     val acc = if (meta.isNull("accuracy")) null else s(meta.getDouble("accuracy").toString())
+                    val ket = meta.optString("keterangan", "").trim()
+                    val vpId = if (meta.isNull("kunjungan_id")) null else s(meta.getString("kunjungan_id"))
                     service.checkin(
                         "Bearer $token", part,
                         s(meta.getDouble("lat").toString()), s(meta.getDouble("lng").toString()),
                         acc, if (meta.isNull("address")) null else s(meta.getString("address")),
-                        s(meta.getString("ts")), s(meta.getString("payload")), s(meta.getString("hmac"))
+                        s(meta.getString("ts")), s(meta.getString("payload")), s(meta.getString("hmac")),
+                        kunjunganId = vpId,
+                        keterangan = if (ket.isNotEmpty()) s(ket) else null
                     )
                     tmp.delete(); jpg.delete(); m.delete()
                     ok++

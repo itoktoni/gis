@@ -140,6 +140,12 @@ class CheckinActivity : AppCompatActivity() {
         intent.getStringExtra("kunjungan_name")?.takeIf { it.isNotEmpty() }?.let {
             tvStatus.text = "📍 Titik: $it"
         }
+        // Keterangan kegiatan titik (mis. "melakukan pruning B45") dijadikan
+        // isi awal kolom keterangan — user tetap boleh mengedit sebelum kirim.
+        intent.getStringExtra("kunjungan_keterangan")?.takeIf { it.isNotBlank() }?.let {
+            val et = findViewById<android.widget.EditText>(R.id.etKeterangan)
+            if (et.text.isNullOrBlank()) et.setText(it)
+        }
         if (intent.hasExtra("kunjungan_lat") && intent.hasExtra("kunjungan_lng")) {
             vpLat = intent.getDoubleExtra("kunjungan_lat", 0.0)
             vpLng = intent.getDoubleExtra("kunjungan_lng", 0.0)
@@ -347,6 +353,12 @@ class CheckinActivity : AppCompatActivity() {
         // Banner overlay WYSIWYG di preview — sama persis dengan yang ditempel ke foto.
         try {
             findViewById<TextView>(R.id.tvPrevDate)?.text = time
+            // Keterangan kegiatan ikut di banner foto (dan preview-nya).
+            findViewById<TextView>(R.id.tvPrevKet)?.let { tv ->
+                val ket = keterangan()
+                tv.visibility = if (ket.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+                tv.text = ket
+            }
             findViewById<TextView>(R.id.tvPrevAddr)?.text = lastAddr ?: "-"
             findViewById<TextView>(R.id.tvPrevCoord)?.text =
                 if (loc == null) "Mencari GPS..."
@@ -506,6 +518,9 @@ class CheckinActivity : AppCompatActivity() {
 
                 tvStatus.text = "Mengirim..."
                 val ts = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(Date())
+                val vpId = intent.getStringExtra("kunjungan_id")
+                // Keterangan kegiatan yang diketik user, mis. "melakukan pruning B45".
+                val ket = keterangan()
                 val mock = isMockLocation(loc)
                 // Lokasi independen: NETWORK_PROVIDER (menara/WiFi), umumnya tak ikut dipalsukan.
                 // Abaikan bila basi (>5 menit) — lastKnown bisa cache kota lain dan menyesatkan.
@@ -548,7 +563,7 @@ class CheckinActivity : AppCompatActivity() {
                 val wib = java.util.TimeZone.getTimeZone("Asia/Jakarta")
                 val bannerDate = SimpleDateFormat("dd MMM yyyy HH:mm:ss", Locale("in", "ID")).apply { timeZone = wib }.format(Date())
                 val bannerCoord = "%.6f, %.6f".format(loc.latitude, loc.longitude)
-                val photo = framePhoto(downsized, bannerDate, addr, bannerCoord)
+                val photo = framePhoto(downsized, bannerDate, addr, bannerCoord, ket)
                 val payloadJson = JSONObject()
                     .put("user_id", userId())
                     .put("timestamp", ts)
@@ -558,6 +573,7 @@ class CheckinActivity : AppCompatActivity() {
                     .put("image_hash", sha256Hex(photo))
                     .put("framed", true)
                     .put("banner_date", bannerDate)
+                    .put("banner_ket", ket)
                     .put("banner_addr", addr ?: JSONObject.NULL)
                     .put("banner_coord", bannerCoord)
                     .put("mock", mock)
@@ -591,7 +607,7 @@ class CheckinActivity : AppCompatActivity() {
                 val hmac = hmacSha256(secret(), payloadJson)
                 if (!online) {
                     // Tanpa sinyal: simpan di HP (foto + payload HMAC), kirim nanti via SYNC.
-                    savePending(photo, loc, addr, ts, payloadJson, hmac, offline = true)
+                    savePending(photo, loc, addr, ts, payloadJson, hmac, offline = true, ket = ket, vpId = vpId)
                     tvStatus.text = "📴 Disimpan offline — sync saat ada sinyal."
                     toast("Disimpan offline")
                     return@launch
@@ -599,14 +615,14 @@ class CheckinActivity : AppCompatActivity() {
                 val part = MultipartBody.Part.createFormData(
                     "photo", "selfie.jpg", photo.asRequestBody("image/jpeg".toMediaType()))
                 fun s(v: String) = v.toRequestBody("text/plain".toMediaType())
-                val vpId = intent.getStringExtra("kunjungan_id")
                 val res = api().checkin(
                     "Bearer ${token()}", part,
                     s(loc.latitude.toString()), s(loc.longitude.toString()),
                     if (loc.hasAccuracy()) s(loc.accuracy.toString()) else null,
                     addr?.let { s(it) },
                     s(ts), s(payloadJson), s(hmac),
-                    vpId?.let { s(it) }
+                    vpId?.let { s(it) },
+                    if (ket.isNotEmpty()) s(ket) else null
                 )
                 // Server yang menilai asli/palsu — HP hanya tampil netral.
                 tvStatus.text = "Check-in tersimpan."
@@ -682,10 +698,15 @@ class CheckinActivity : AppCompatActivity() {
     fun pendingCount(): Int =
         File(filesDir, "pending").listFiles { f -> f.name.endsWith(".meta.bin") }?.size ?: 0
 
+    /** Keterangan kegiatan yang diketik user (mis. "melakukan pruning B45"). */
+    private fun keterangan(): String =
+        findViewById<android.widget.EditText>(R.id.etKeterangan)?.text?.toString()?.trim()?.take(1000) ?: ""
+
     /** Simpan check-in ke antrean offline TERENKRIPSI (foto + payload HMAC yang sudah di-sign). */
     private fun savePending(
         photo: File, loc: android.location.Location, addr: String?,
-        ts: String, payloadJson: String, hmac: String, offline: Boolean
+        ts: String, payloadJson: String, hmac: String, offline: Boolean,
+        ket: String = "", vpId: String? = null
     ) {
         val dir = File(filesDir, "pending").apply { mkdirs() }
         val id = System.currentTimeMillis().toString()
@@ -696,6 +717,8 @@ class CheckinActivity : AppCompatActivity() {
             .put("lng", loc.longitude)
             .put("accuracy", if (loc.hasAccuracy()) loc.accuracy.toDouble() else JSONObject.NULL)
             .put("address", addr ?: JSONObject.NULL)
+            .put("keterangan", ket)
+            .put("kunjungan_id", vpId ?: JSONObject.NULL)
             .put("ts", ts)
             .put("payload", payloadJson)
             .put("hmac", hmac)
@@ -772,9 +795,10 @@ class CheckinActivity : AppCompatActivity() {
         }
     }
 
-    /** Template check-in di HP: banner bawah (tanggal+alamat+koordinat) + logo APN kiri-atas.
-     *  Hasilnya yang di-upload; server tidak lagi membingkai (tetap hash + RSA-sign). */
-    private fun framePhoto(f: File, dateStr: String, addr: String?, coord: String): File {
+    /** Template check-in di HP: banner bawah (tanggal+keterangan+alamat+koordinat)
+     *  + logo APN kiri-atas. Hasilnya yang di-upload; server tidak lagi membingkai
+     *  (tetap hash + RSA-sign). */
+    private fun framePhoto(f: File, dateStr: String, addr: String?, coord: String, ket: String = ""): File {
         try {
             val opts = android.graphics.BitmapFactory.Options().apply { inMutable = true }
             var bmp = android.graphics.BitmapFactory.decodeFile(f.absolutePath, opts)
@@ -812,27 +836,39 @@ class CheckinActivity : AppCompatActivity() {
             val smallPaint = android.graphics.Paint().apply {
                 color = android.graphics.Color.WHITE; textSize = smallPx; isAntiAlias = true
             }
-            // Bungkus alamat maks 2 baris sesuai lebar
-            val addrLines = mutableListOf<String>()
-            for (word in (addr ?: "-").split("\\s+".toRegex())) {
-                val cur = if (addrLines.isEmpty()) "" else addrLines.removeAt(addrLines.size - 1) + " "
-                val trial = cur + word
-                if (smallPaint.measureText(trial) > w - pad * 2 && cur.isNotBlank()) {
-                    addrLines.add(cur.trim())
-                    if (addrLines.size >= 2) break
-                    addrLines.add(word)
-                } else addrLines.add(trial)
+            // Keterangan kegiatan (mis. "melakukan pruning B45") — kuning, di bawah tanggal.
+            val ketPaint = android.graphics.Paint().apply {
+                color = android.graphics.Color.parseColor("#FFD54F"); textSize = smallPx
+                typeface = android.graphics.Typeface.DEFAULT_BOLD; isAntiAlias = true
             }
-            if (addrLines.size > 2) addrLines.subList(2, addrLines.size).clear()
+            // Bungkus teks maks N baris sesuai lebar banner.
+            fun wrap(text: String, paint: android.graphics.Paint, maxLines: Int): List<String> {
+                val lines = mutableListOf<String>()
+                for (word in text.split("\\s+".toRegex())) {
+                    val cur = if (lines.isEmpty()) "" else lines.removeAt(lines.size - 1) + " "
+                    val trial = cur + word
+                    if (paint.measureText(trial) > w - pad * 2 && cur.isNotBlank()) {
+                        lines.add(cur.trim())
+                        if (lines.size >= maxLines) break
+                        lines.add(word)
+                    } else lines.add(trial)
+                }
+                if (lines.size > maxLines) lines.subList(maxLines, lines.size).clear()
+                return lines
+            }
+            val addrLines = wrap(addr ?: "-", smallPaint, 2)
+            val ketLines = if (ket.isBlank()) emptyList() else wrap(ket, ketPaint, 2)
             // Tinggi baris hemat: 1.25x agar tidak meluber keluar foto di HP jadul.
             val lineH = smallPx * 1.25f
-            val barH = (pad * 2 + datePx * 1.2f + lineH * (addrLines.size + 1)).toInt()
+            val barH = (pad * 2 + datePx * 1.2f + lineH * (addrLines.size + ketLines.size + 1)).toInt()
             c.drawRect(0f, (h - barH).toFloat(), w.toFloat(), h.toFloat(),
                 android.graphics.Paint().apply { color = android.graphics.Color.BLACK })
-            // Baseline rapi: tanggal lalu tiap baris + koordinat, dijamin muat dalam barH.
+            // Baseline rapi: tanggal, keterangan, tiap baris alamat + koordinat,
+            // dijamin muat dalam barH.
             var y = (h - barH + pad + datePx)
             c.drawText(dateStr, pad, y, datePaint)
             y += datePx * 0.6f
+            for (line in ketLines) { y += lineH; c.drawText(line, pad, y, ketPaint) }
             for (line in addrLines) { y += lineH; c.drawText(line, pad, y, smallPaint) }
             y += lineH
             c.drawText(coord, pad, y, smallPaint)

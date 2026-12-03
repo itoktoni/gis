@@ -31,7 +31,9 @@ data class CheckinItem(
     val photo_path: String,
     val created_at: String,
     val status: String? = null,
-    val failure_reason: String? = null
+    val failure_reason: String? = null,
+    // Keterangan kegiatan dari HP, mis. "melakukan pruning B45".
+    val checkin_keterangan: String? = null
 )
 data class PagedCheckins(val data: List<CheckinItem>)
 
@@ -58,7 +60,9 @@ data class VisitPoint(
     val checkin_id: String? = null,
     val objek: String? = null,
     val kebun: String? = null,
-    val polygon: String? = null
+    val polygon: String? = null,
+    // Keterangan kegiatan titik, mis. "melakukan pruning B45".
+    val keterangan: String? = null
 )
 data class VisitPointsRes(val date: String, val data: List<VisitPoint>)
 
@@ -97,7 +101,8 @@ interface ApiService {
         @Part("client_timestamp") ts: RequestBody,
         @Part("payload") payload: RequestBody,
         @Part("hmac") hmac: RequestBody,
-        @Part("kunjungan_id") kunjunganId: RequestBody? = null
+        @Part("kunjungan_id") kunjunganId: RequestBody? = null,
+        @Part("checkin_keterangan") keterangan: RequestBody? = null
     ): CheckinRes
 
     @GET("api/absensi/checkins")

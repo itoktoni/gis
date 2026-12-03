@@ -119,8 +119,10 @@ class ReportActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.dialog_checkin_photo, null)
         val img = view.findViewById<android.widget.ImageView>(R.id.dlgPhoto)
         img.load(url) { placeholder(android.R.drawable.ic_menu_gallery) }
-        view.findViewById<TextView>(R.id.dlgAddr).text =
-            item.address ?: "%.5f, %.5f".format(item.latitude, item.longitude)
+        view.findViewById<TextView>(R.id.dlgAddr).text = buildString {
+            append(item.address ?: "%.5f, %.5f".format(item.latitude, item.longitude))
+            if (!item.checkin_keterangan.isNullOrBlank()) append("\nKeterangan: ").append(item.checkin_keterangan)
+        }
         val dlg = AlertDialog.Builder(this)
             .setTitle(prettyTitle(item))
             .setView(view)
@@ -128,13 +130,15 @@ class ReportActivity : AppCompatActivity() {
         view.findViewById<Button>(R.id.dlgDownload).setOnClickListener { downloadPhoto(url, item) }
         view.findViewById<Button>(R.id.dlgClose).setOnClickListener { dlg.dismiss() }
         dlg.show()
+        // Dialog hampir full-screen supaya foto check-in terlihat UTUH.
+        dlg.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.94).toInt(),
+            (resources.displayMetrics.heightPixels * 0.88).toInt()
+        )
     }
 
-    private fun prettyTitle(item: CheckinItem): String = try {
-        val inFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
-        val d = inFmt.parse(item.created_at.substring(0, 19)) ?: Date()
-        SimpleDateFormat("dd MMM yyyy HH:mm", Locale("in", "ID")).format(d)
-    } catch (_: Exception) { "Check-in" }
+    /** Waktu check-in dalam WIB (server kirim UTC — lihat TimeFmt). */
+    private fun prettyTitle(item: CheckinItem): String = TimeFmt.pretty(item.created_at)
 
     private fun downloadPhoto(url: String, item: CheckinItem) {
         try {

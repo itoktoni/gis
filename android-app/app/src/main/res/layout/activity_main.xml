@@ -123,7 +123,7 @@
                             android:layout_width="0dp" android:layout_weight="1"
                             android:layout_height="wrap_content" />
                         <TextView android:id="@+id/tvDashPeriod"
-                            android:text="Hari ini"
+                            android:text="D"
                             android:textSize="11sp"
                             android:textColor="@color/apn_text_muted"
                             android:layout_width="wrap_content" android:layout_height="wrap_content" />
@@ -132,23 +132,23 @@
                     <LinearLayout android:orientation="horizontal"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="10dp">
-                        <Button android:id="@+id/chipToday" android:text="HARI" style="@style/APN.Button.Primary"
+                        <Button android:id="@+id/chipToday" android:text="D" style="@style/APN.Button.Primary"
                             android:textSize="11sp" android:minHeight="0dp"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp"
                             android:layout_marginEnd="3dp" />
-                        <Button android:id="@+id/chipWeek" android:text="MGGU" style="@style/APN.Button.Outlined"
+                        <Button android:id="@+id/chipWeek" android:text="W" style="@style/APN.Button.Outlined"
                             android:textSize="11sp" android:minHeight="0dp"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp"
                             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" />
-                        <Button android:id="@+id/chipMonth" android:text="BLN" style="@style/APN.Button.Outlined"
+                        <Button android:id="@+id/chipMonth" android:text="M" style="@style/APN.Button.Outlined"
                             android:textSize="11sp" android:minHeight="0dp"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp"
                             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" />
-                        <Button android:id="@+id/chipYear" android:text="THN" style="@style/APN.Button.Outlined"
+                        <Button android:id="@+id/chipYear" android:text="Y" style="@style/APN.Button.Outlined"
                             android:textSize="11sp" android:minHeight="0dp"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp"
                             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" />
-                        <Button android:id="@+id/chipRange" android:text="TGL" style="@style/APN.Button.Outlined"
+                        <Button android:id="@+id/chipRange" android:text="D" style="@style/APN.Button.Outlined"
                             android:textSize="11sp" android:minHeight="0dp"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp"
                             android:layout_marginStart="3dp" />

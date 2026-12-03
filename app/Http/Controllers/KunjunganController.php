@@ -171,6 +171,7 @@ class KunjunganController extends Controller
         };
 
         $cNama = $col(['nama titik', 'nama', 'titik']);
+        $cKet = $col(['keterangan']);
         $cUser = $col(['user (email)', 'user', 'email', 'satpam']);
         $cKebun = $col(['kebun']);
         $cObjek = $col(['objek', 'pos']);
@@ -235,6 +236,7 @@ class KunjunganController extends Controller
                     'kunjungan_id_kebun' => $kebun->kebun_id,
                     'kunjungan_tanggal' => $tgl,
                     'kunjungan_nama' => $nama,
+                    'kunjungan_keterangan' => $cKet !== null ? (trim((string) ($row[$cKet] ?? '')) ?: null) : null,
                     'kunjungan_lat' => $lat,
                     'kunjungan_lng' => $lng,
                     'kunjungan_radius_m' => $radius,

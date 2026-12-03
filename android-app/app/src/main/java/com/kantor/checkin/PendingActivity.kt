@@ -47,9 +47,10 @@ class PendingActivity : AppCompatActivity() {
         btnSync.alpha = if (items.isNotEmpty()) 1f else 0.5f
         for (it in items) {
             val row = TextView(this).apply {
-                text = "🕒 ${it.ts}\n📍 %.6f, %.6f".format(it.lat, it.lng) +
+                text = "🕒 ${TimeFmt.pretty(it.ts)}\n📍 %.6f, %.6f".format(it.lat, it.lng) +
                     (if (it.accuracy != null) " (±%.0f m)".format(it.accuracy) else "") +
-                    (if (!it.address.isNullOrEmpty()) "\n${it.address}" else "")
+                    (if (!it.address.isNullOrEmpty()) "\n${it.address}" else "") +
+                    (if (!it.keterangan.isNullOrBlank()) "\n📝 ${it.keterangan}" else "")
                 textSize = 13f
                 setPadding(24, 20, 24, 20)
                 background = android.graphics.drawable.GradientDrawable().apply {

@@ -120,7 +120,10 @@
                         <x-badge :type="$table->status === 'valid' ? 'success' : ($table->status === 'invalid' ? 'warning' : 'error')">{{ $fmtStatus($table->status) }}</x-badge>
                     </td>
                     <td class="whitespace-nowrap {{ $table->selisih_radius_m !== null && $table->selisih_radius_m > 0 ? 'text-red-600 font-semibold' : '' }}">{{ $fmtSelisih($table->selisih_radius_m) }}</td>
-                    <td class="max-w-xs truncate" title="{{ $table->address }}">{{ $table->address ?? '-' }}</td>
+                    <td class="max-w-xs">
+                        <div class="truncate" title="{{ $table->address }}">{{ $table->address ?? '-' }}</div>
+                        @if($table->checkin_keterangan)<div class="truncate text-[11px] text-on-surface-variant" title="{{ $table->checkin_keterangan }}">Ket: {{ $table->checkin_keterangan }}</div>@endif
+                    </td>
                 </tr>
                 @endforeach
             </x-slot:body>
@@ -141,6 +144,7 @@
                             <x-badge class="ml-auto" :type="$table->status === 'valid' ? 'success' : ($table->status === 'invalid' ? 'warning' : 'error')">{{ $fmtStatus($table->status) }}</x-badge>
                         </div>
                         <p class="text-xs text-on-surface-variant line-clamp-2 mb-3">{{ $table->address ?? '-' }}</p>
+                        @if($table->checkin_keterangan)<p class="text-xs mb-3"><span class="text-on-surface-variant">Ket:</span> {{ $table->checkin_keterangan }}</p>@endif
                         <p class="text-xs mb-3">Selisih radius: <span class="font-semibold {{ $table->selisih_radius_m !== null && $table->selisih_radius_m > 0 ? 'text-red-600' : '' }}">{{ $fmtSelisih($table->selisih_radius_m) }}</span></p>
                         <div class="flex items-center justify-between pt-2 border-t border-outline-variant/50">
                             <span class="text-[9px] font-mono text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">{{ $table->field_primary }}</span>
