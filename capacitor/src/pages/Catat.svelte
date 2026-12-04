@@ -3,7 +3,7 @@
   import { onMount } from "svelte";
   import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
   import { apiConfig, apiFetch, apiUrl } from "../js/api.js";
-  import apnLogo from "../assets/apn.png";
+  import apnLogo from "../assets/icon.jpg";
 
   let kebun = [], kebunQ = "", kebunOpen = false, comboEl, inputEl;
   let form = {
@@ -11,7 +11,7 @@
     masalah_status: "open", masalah_permasalahan: "", masalah_kondisi: "",
     masalah_dampak: "", masalah_penyebab: "", masalah_rtl: "", foto_ket: "", masalah_link: "",
   };
-  let foto = null, fotoPrev = "", dokumens = [], msg = "", busy = false, ok = false, composing = false;
+  let foto = null, fotoPrev = "", dokumens = [], msg = "", busy = false, ok = false, composing = false, showMore = false;
   let token = "", fileFoto, fileDok;
   apiConfig.subscribe((v) => (token = v.token || ""));
   const statusOpts = [["open", "Terbuka"], ["proses", "Diproses"], ["selesai", "Selesai"]];
@@ -40,34 +40,49 @@
     const p = (n) => String(n).padStart(2, "0");
     return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   }
-  // Template stempel: foto + banner logo Agrinas + waktu + keterangan (ala TimeMark)
+  // Kecilkan gambar agar sisi terpanjang <= maxDim (server menolak >2000px)
+  function downscale(img, maxDim) {
+    const s = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d").drawImage(img, 0, 0, w, h);
+    return { canvas: c, w, h };
+  }
+  // Template stempel: foto + banner logo PalmTrack (emblem saja) + waktu + keterangan (ala TimeMark)
   async function timemark(dataUrl, ket) {
     const [photo, logo] = await Promise.all([loadImg(dataUrl), loadImg(apnLogo)]);
-    const W = 1280, scale = W / photo.naturalWidth, H = Math.round(photo.naturalHeight * scale);
+    // foto dibatasi max 1600px agar lolos validasi server 2000x2000
+    const fit = downscale(photo, 1600);
+    const W = fit.w;
     const bandH = 190;
+    const totalH = fit.h + bandH > 1900 ? 1900 : fit.h + bandH;
+    const ph = totalH - bandH; // tinggi area foto (dipangkas bila kepanjangan)
     const c = document.createElement("canvas");
-    c.width = W; c.height = H + bandH;
+    c.width = W; c.height = totalH;
     const x = c.getContext("2d");
-    x.drawImage(photo, 0, 0, W, H);
-    x.fillStyle = "#0c180f"; x.fillRect(0, H, W, bandH);
-    x.fillStyle = "#cb3443"; x.fillRect(0, H, W, 8);
-    // logo
-    const lw = 300, lh = Math.round(300 * (logo.naturalHeight / logo.naturalWidth));
+    x.drawImage(fit.canvas, 0, 0, W, ph);
+    x.fillStyle = "#0c180f"; x.fillRect(0, ph, W, bandH);
+    x.fillStyle = "#cb3443"; x.fillRect(0, ph, W, 8);
+    // emblem logo saja (potong teks PalmTrack di bawah agar tidak kepotong)
+    const lw = logo.naturalWidth, lh = logo.naturalHeight;
+    const sx = lw * 0.05, sy = lh * 0.08, sw = lw * 0.9;
+    const LS = 132;
     x.fillStyle = "#ffffff";
-    x.fillRect(24, H + (bandH - 120) / 2, 320, 120);
-    x.drawImage(logo, 34, H + (bandH - lh) / 2 + 4, lw, lh);
+    x.fillRect(24, ph + (bandH - LS) / 2, LS, LS);
+    x.drawImage(logo, sx, sy, sw, sw, 24, ph + (bandH - LS) / 2, LS, LS);
     // teks
     x.fillStyle = "#ffffff"; x.font = "700 44px 'Space Grotesk', sans-serif";
-    x.fillText(stampNow(), 370, H + 78);
+    x.fillText(stampNow(), 180, ph + 78);
     x.fillStyle = "#badec4"; x.font = "400 34px Geist, sans-serif";
     const words = (ket || "-").split(" ");
     let lines = [""], li = 0;
     for (const w of words) {
-      if ((lines[li] + " " + w).trim().length > 42) { lines.push(w); li++; if (li > 1) break; }
+      if ((lines[li] + " " + w).trim().length > 40) { lines.push(w); li++; if (li > 1) break; }
       else lines[li] = (lines[li] + " " + w).trim();
     }
-    lines.slice(0, 2).forEach((ln, i) => x.fillText(ln.slice(0, 44), 370, H + 122 + i * 40));
-    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
+    lines.slice(0, 2).forEach((ln, i) => x.fillText(ln.slice(0, 40), 180, ph + 122 + i * 40));
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
     return { blob, url: URL.createObjectURL(blob) };
   }
 
@@ -109,6 +124,24 @@
       if (!dokumens.some((d) => d.name === f.name && d.size === f.size)) dokumens.push(f);
     }
     dokumens = dokumens;
+    // kompres gambar pendukung >1920px agar lolos validasi server
+    dokumens.forEach((f, i) => {
+      if (/^image\/(jpeg|png|webp)$/.test(f.type || "")) {
+        const r = new FileReader();
+        r.onload = async () => {
+          try {
+            const img = await loadImg(r.result);
+            if (Math.max(img.naturalWidth, img.naturalHeight) > 1920) {
+              const d = downscale(img, 1920);
+              const b = await new Promise((res) => d.canvas.toBlob(res, "image/jpeg", 0.82));
+              dokumens[i] = new File([b], f.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+              dokumens = dokumens;
+            }
+          } catch {}
+        };
+        r.readAsDataURL(f);
+      }
+    });
   }
   function hapusDok(i) { dokumens.splice(i, 1); dokumens = dokumens; }
 
@@ -145,13 +178,8 @@
     <div class="pt-brand"><span class="logo material-symbols-outlined">forest</span><span>PalmTrack BOD</span></div>
   </div>
   <div class="pt-wrap">
-    <section class="pt-greet">
-      <h1>Catat Masalah Kebun</h1>
-      <p>Lokasi bisa dicari · foto langsung distempel Agrinas + waktu + keterangan</p>
-    </section>
-
     <section>
-      <h2 class="pt-h2">Lokasi & Waktu</h2>
+      <h2 class="pt-h2">Wajib Diisi</h2>
       <div class="pt-card" style="margin-top:12px">
         <div class="combo" bind:this={comboEl}>
           <label class="f-label" for="ct-kebun">Lokasi Kebun *</label>
@@ -170,6 +198,37 @@
           {/if}
           {#if form.kebun_nama}<p class="f-hint">✓ {form.kebun_nama}</p>{/if}
         </div>
+        <div style="margin-top:12px">
+          <label class="f-label" for="ct-masalah">Permasalahan *</label>
+          <textarea id="ct-masalah" class="f-input" rows="3" bind:value={form.masalah_permasalahan} placeholder="cth: Pertemuan dengan Manager KSK dalam rangka tindak lanjut hasil kunjungan Bpk RHO"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="pt-h2">Foto Lapangan</h2>
+      <div class="pt-card" style="margin-top:12px">
+        {#if fotoPrev}
+          <img src={fotoPrev} alt="foto stempel" class="f-preview" />
+          <p class="f-hint">Sudah distempel: logo + waktu + keterangan.</p>
+        {:else}
+          <div class="foto-empty"><span class="material-symbols-outlined">photo_camera</span><p>Belum ada foto. Ambil langsung via kamera.</p></div>
+        {/if}
+        <div class="f-row">
+          <button class="btn-cam" on:click={() => fotoLangsung("CAMERA")} disabled={composing}><span class="material-symbols-outlined">photo_camera</span>{composing ? "…" : "Kamera"}</button>
+          <button class="btn-gal" on:click={() => fotoLangsung("PHOTOS")} disabled={composing}><span class="material-symbols-outlined">photo_library</span>Galeri</button>
+        </div>
+        <input bind:this={fileFoto} type="file" accept="image/*" capture="environment" hidden on:change={fotoDariFile} />
+        <input bind:this={fileDokGaleri} type="file" accept="image/*" hidden on:change={fotoDariFile} />
+      </div>
+    </section>
+
+    <button class="btn-more" on:click={() => (showMore = !showMore)}>{showMore ? "Sembunyikan detail tambahan ▲" : "＋ Detail Tambahan (opsional) ▼"}</button>
+
+    {#if showMore}
+    <section>
+      <h2 class="pt-h2">Detail Tambahan</h2>
+      <div class="pt-card" style="margin-top:12px">
         <div class="f-row">
           <div>
             <label class="f-label" for="ct-tgl">Tanggal</label>
@@ -182,28 +241,10 @@
             </select>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section>
-      <h2 class="pt-h2">Foto Lapangan</h2>
-      <div class="pt-card" style="margin-top:12px">
-        {#if fotoPrev}
-          <img src={fotoPrev} alt="foto stempel" class="f-preview" />
-          <p class="f-hint">Sudah distempel: logo Agrinas + waktu + keterangan.</p>
-        {:else}
-          <div class="foto-empty"><span class="material-symbols-outlined">photo_camera</span><p>Belum ada foto. Ambil langsung via kamera.</p></div>
-        {/if}
-        <div>
+        <div style="margin-top:10px">
           <label class="f-label" for="ct-ket">Keterangan Foto (tertulis di stempel)</label>
           <input id="ct-ket" class="f-input" bind:value={form.foto_ket} placeholder="cth: Jalan putus Blok A-12" />
         </div>
-        <div class="f-row">
-          <button class="btn-cam" on:click={() => fotoLangsung("CAMERA")} disabled={composing}><span class="material-symbols-outlined">photo_camera</span>{composing ? "…" : "Kamera"}</button>
-          <button class="btn-gal" on:click={() => fotoLangsung("PHOTOS")} disabled={composing}><span class="material-symbols-outlined">photo_library</span>Galeri</button>
-        </div>
-        <input bind:this={fileFoto} type="file" accept="image/*" capture="environment" hidden on:change={fotoDariFile} />
-        <input bind:this={fileDokGaleri} type="file" accept="image/*" hidden on:change={fotoDariFile} />
         <div style="margin-top:10px">
           <label class="f-label" for="ct-dok">Dokumen Pendukung (bisa banyak)</label>
           <input id="ct-dok" class="f-input" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" on:change={pickDok} />
@@ -224,16 +265,12 @@
     </section>
 
     <section>
-      <h2 class="pt-h2">Isi Laporan</h2>
+      <h2 class="pt-h2">Isi Laporan (opsional)</h2>
       <div class="pt-card" style="margin-top:12px">
         <div>
           <label class="f-label" for="ct-link">Tautan Dokumen (Google Drive)</label>
           <textarea id="ct-link" class="f-input" rows="2" bind:value={form.masalah_link} placeholder="Tempel link softcopy, satu baris satu link"></textarea>
           <p class="f-hint">Untuk dokumen yang hanya ada sebagai link (Google Drive, dsb.)</p>
-        </div>
-        <div>
-          <label class="f-label" for="ct-masalah">Permasalahan *</label>
-          <textarea id="ct-masalah" class="f-input" rows="3" bind:value={form.masalah_permasalahan} placeholder="cth: Pertemuan dengan Manager KSK dalam rangka tindak lanjut hasil kunjungan Bpk RHO"></textarea>
         </div>
         <div>
           <label class="f-label" for="ct-kondisi">Kondisi Saat Ini</label>
@@ -253,6 +290,7 @@
         </div>
       </div>
     </section>
+    {/if}
 
     {#if msg}<div class={ok ? "notice ok-box" : "notice"}>{msg}</div>{/if}
     <button class="btn-submit" on:click={submit} disabled={busy}>{busy ? "Menyimpan…" : "Simpan Laporan"}</button>
@@ -266,7 +304,7 @@
   .f-input:focus { outline: 2px solid #326740; border-color: #326740; }
   .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .f-hint { margin: 6px 0 0; font-size: 12px; color: #74586a; }
-  .f-preview { width: 100%; border-radius: 12px; }
+  .f-preview { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; }
   .foto-empty { border: 2px dashed #d3c5ce; border-radius: 14px; padding: 22px; text-align: center; color: #74586a; }
   .foto-empty .material-symbols-outlined { font-size: 40px; }
   .foto-empty p { margin: 8px 0 0; font-size: 13px; }
@@ -288,5 +326,6 @@
   .dok-item { display: flex; align-items: center; gap: 8px; background: #f4f0f3; border: 1px solid #e9e2e7; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
   .dok-item .material-symbols-outlined { color: #428a55; font-size: 20px; }
   .dok-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #140f13; }
+  .btn-more { width: 100%; min-height: 50px; border-radius: 14px; border: 1px dashed #428a55; background: #eef7f0; color: #21452b; font-weight: 700; font-size: 14px; cursor: pointer; }
   .dok-del { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #eaaeb4; background: #faebec; color: #a22a36; cursor: pointer; font-size: 13px; }
 </style>

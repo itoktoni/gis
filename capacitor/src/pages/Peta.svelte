@@ -1,11 +1,14 @@
 <script>
   import { Page } from "framework7-svelte";
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import L from "leaflet";
   import { apiFetch } from "../js/api.js";
   function go(t) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: t })); }
+  function backHandler() { go("kebun"); return true; }
+  $: if (typeof window !== "undefined") window.__ptBack = backHandler;
   let mapEl, count = 0, offline = false, spots = [];
   onMount(async () => {
+    onDestroy(() => { if (window.__ptBack === backHandler) window.__ptBack = null; });
     const map = L.map(mapEl, { zoomControl: false }).setView([-2.2, 113.9], 8);
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);

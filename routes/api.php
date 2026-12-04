@@ -34,7 +34,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'storeSummary']);
     Route::get('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'index']);
     Route::post('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'store']);
+    Route::put('/masalah/{id}', [\App\Http\Controllers\Api\MasalahController::class, 'update']);
+    Route::delete('/masalah/{id}', [\App\Http\Controllers\Api\MasalahController::class, 'destroy']);
     Route::post('/masalah/{id}/status', [\App\Http\Controllers\Api\MasalahController::class, 'updateStatus']);
+    Route::get('/masalah/{id}/komentar', [\App\Http\Controllers\Api\MasalahController::class, 'komentarIndex']);
+    Route::post('/masalah/{id}/komentar', [\App\Http\Controllers\Api\MasalahController::class, 'komentarStore']);
     Route::post('/ttd/sign/image', [\App\Http\Controllers\Api\TtdController::class, 'signImage']);
     Route::post('/ttd/sign/pdf', [\App\Http\Controllers\Api\TtdController::class, 'signPdf']);
     Route::post('/ttd/sign/string', [\App\Http\Controllers\Api\TtdController::class, 'signString']);
@@ -47,3 +51,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/ttd/validate', [\App\Http\Controllers\Api\TtdController::class, 'validateFile']);
     Route::get('/ttd/validate/{id}', [\App\Http\Controllers\Api\TtdController::class, 'validateById']);
 });
+
+// File lampiran via URL bertanda tangan (untuk <img> di HP — tanpa login, tapi wajib signature valid).
+Route::get('/f', [\App\Http\Controllers\Api\FileController::class, 'show'])->name('api.file');

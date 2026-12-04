@@ -1,10 +1,10 @@
 <script>
   import { Page } from "framework7-svelte";
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { apiFetch } from "../js/api.js";
   function go(t) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: t })); }
   let list = [], q = "", f = "all", offline = false;
-  let sel = null, logs = [], loadingLogs = false, openId = null;
+  let sel = null, logs = [], loadingLogs = false, openId = null, logLimit = 5;
   let aiSummary = null, aiLoading = false, aiMsg = "";
 
   async function load() {
@@ -50,24 +50,12 @@
     aiLoading = false;
   }
   function tutup() { sel = null; logs = []; }
-  function badge(s) { return s === "selesai" ? ["b-ok", "check_circle", "Selesai"] : s === "proses" ? ["b-warn", "autorenew", "Diproses"] : ["b-red", "error", "Terbuka"]; }
-  const statusBtn = [["open", "Terbuka"], ["proses", "Diproses"], ["selesai", "Selesai"]];
-  async function gantiStatus(c, s) {
-    if (c.status === s) return;
-    try {
-      const r = await apiFetch("/masalah/" + c.id + "/status", { method: "POST", body: { status: s } });
-      c.status = r?.data?.status || s;
-      logs = logs;
-      // segarkan angka summary tanpa menutup detail
-      try {
-        const d = await apiFetch("/kebun/summary");
-        const nl = d?.data ?? [];
-        list = nl.length ? nl : list;
-        const nk = list.find((x) => String(x.id) === String(sel.id));
-        if (nk) sel = nk;
-      } catch {}
-    } catch { alert("Gagal mengubah status."); }
+  onMount(() => { onDestroy(() => { if (typeof window !== "undefined" && window.__ptBack) window.__ptBack = null; }); });
+  $: if (typeof window !== "undefined") {
+    window.__ptBack = sel ? () => { tutup(); return true; } : null;
   }
+  function badge(s) { return s === "selesai" ? ["b-ok", "check_circle", "Selesai"] : s === "proses" ? ["b-warn", "autorenew", "Diproses"] : ["b-red", "error", "Terbuka"]; }
+  function goLap(id) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: { tab: "laporan", openId: id } })); }
 </script>
 
 <Page>
@@ -184,38 +172,59 @@
       <section>
         <div class="pt-top"><h2 class="pt-h2">Log Laporan Terkait</h2><span class="pt-count">{logs.length} laporan</span></div>
         {#if loadingLogs}<div class="pt-card"><p>Memuat…</p></div>{/if}
-        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
-          {#each logs as c}
+        <div class="timeline" style="margin-top:12px">
+          {#each logs.slice(0, logLimit) as c, i}
             {@const [bc, ic, lb] = badge(c.status)}
-            <div class="pt-card" on:click={() => (openId = openId === c.id ? null : c.id)} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && (openId = openId === c.id ? null : c.id)}>
-              <div class="pt-top">
-                <span class="pt-badge {bc}"><span class="material-symbols-outlined" style="font-size:18px">{ic}</span>{lb}</span>
-                <span class="pt-region">#{c.id} • {c.tanggal || ""}</span>
-              </div>
-              <div><h3 style="font-size:16px">{c.permasalahan}</h3></div>
-              {#if openId === c.id}
-                <div class="detail">
-                  {#if c.kondisi}<p><b>Kondisi:</b> {c.kondisi}</p>{/if}
-                  {#if c.dampak}<p><b>Dampak:</b> {c.dampak}</p>{/if}
-                  {#if c.penyebab}<p><b>Penyebab:</b> {c.penyebab}</p>{/if}
-                  {#if c.rtl}<p><b>RTL:</b> {c.rtl}</p>{/if}
-                  {#if c.file_url}<p><a href={c.file_url} target="_blank" rel="noreferrer">📷 Lihat foto</a></p>{/if}
-                  {#if c.dokumen_urls?.length}{#each c.dokumen_urls as u, i}<p><a href={u} target="_blank" rel="noreferrer">📄 Dokumen {i + 1}</a></p>{/each}{/if}
-                  {#if c.links?.length}{#each c.links as u}<p><a href={u} target="_blank" rel="noreferrer">🔗 Tautan dokumen</a></p>{/each}{/if}
-                  <p><b>Ubah status:</b></p>
-                  <div class="st-row">
-                    {#each statusBtn as [v, l]}
-                      <button type="button" class:active={c.status === v} on:click|stopPropagation={() => gantiStatus(c, v)}>{l}</button>
-                    {/each}
-                  </div>
+            {@const komen = c.komentar || []}
+            <div class="tl-item" on:click={() => (openId = openId === c.id ? null : c.id)} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && (openId = openId === c.id ? null : c.id)}>
+              <div class="tl-ava">{(c.pencatat || "L").trim().charAt(0).toUpperCase()}</div>
+              <div class="tl-body">
+                <div class="tl-head">
+                  <span class="tl-name">{c.pencatat || "Pelapor"}</span>
+                  <span class="tl-time">#{c.id} · {c.tanggal || ""}</span>
                 </div>
-              {/if}
-              <div class="foot"><span>{openId === c.id ? "Tutup" : "Detail"}</span><span class="material-symbols-outlined">{openId === c.id ? "expand_less" : "expand_more"}</span></div>
+                <p class="tl-text">{c.permasalahan}</p>
+                <div class="tl-meta">
+                  <span class="pt-badge {bc}" style="font-size:11px"><span class="material-symbols-outlined" style="font-size:15px">{ic}</span>{lb}</span>
+                  {#if komen.length}<span class="tl-chip"><span class="material-symbols-outlined">forum</span>{komen.length} tanggapan</span>{/if}
+                  {#if (c.dokumen_urls?.length || 0) + (c.links?.length || 0) > 0}<span class="tl-chip"><span class="material-symbols-outlined">attach_file</span>{(c.dokumen_urls?.length || 0) + (c.links?.length || 0)}</span>{/if}
+                </div>
+                {#if openId === c.id}
+                  <div class="tl-open">
+                    {#if c.kondisi}<p><b>Kondisi:</b> {c.kondisi}</p>{/if}
+                    {#if c.dampak}<p><b>Dampak:</b> {c.dampak}</p>{/if}
+                    {#if c.rtl}<p><b>RTL:</b> {c.rtl}</p>{/if}
+                    {#if c.file_src || c.file_url}<a href={c.file_src || c.file_url} target="_blank" rel="noreferrer"><img src={c.file_src || c.file_url} alt="foto" class="tl-img" loading="lazy" /></a>{/if}
+                    {#each komen.slice(-3) as k}
+                      <div class="chat">
+                        <div class="chat-ava">{(k.user || "?").trim().charAt(0).toUpperCase()}</div>
+                        <div class="chat-bubble">
+                          <span class="chat-name">{k.user || "Pengguna"} <span>· {k.created_at || ""}</span></span>
+                          <p>{k.isi}</p>
+                          {#if k.file_url}<p><a href={k.file_url} target="_blank" rel="noreferrer">📷 Foto</a></p>{/if}
+                          {#each k.links || [] as u}<p><a href={u} target="_blank" rel="noreferrer">🔗 Tautan</a></p>{/each}
+                        </div>
+                      </div>
+                    {/each}
+                    {#if komen.length > 3}<p class="tl-more">+ {komen.length - 3} tanggapan lain — buka di Laporan</p>{/if}
+                    <button type="button" class="btn-open" on:click|stopPropagation={() => goLap(c.id)}>Ubah / Tambah Info di Laporan</button>
+                  </div>
+                {:else}
+                  {#if komen.length}
+                    <div class="tl-last"><span class="material-symbols-outlined">reply</span><span><b>{komen[komen.length - 1].user || "Pengguna"}:</b> {komen[komen.length - 1].isi.slice(0, 90)}{komen[komen.length - 1].isi.length > 90 ? "…" : ""}</span></div>
+                  {/if}
+                {/if}
+              </div>
             </div>
           {:else}
             {#if !loadingLogs}<div class="pt-card"><p>Belum ada laporan untuk kebun ini.</p></div>{/if}
           {/each}
         </div>
+        {#if logs.length > logLimit}
+          <button class="btn-more" on:click={() => (logLimit = logs.length)}>Tampilkan semua {logs.length} laporan</button>
+        {:else if logs.length > 5}
+          <button class="btn-more" on:click={() => (logLimit = 5)}>Tampilkan lebih sedikit</button>
+        {/if}
       </section>
     {/if}
   </div>
@@ -228,7 +237,33 @@
   .detail { background: #f4f0f3; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
   .detail p { margin: 0 !important; font-size: 13.5px !important; }
   .detail a { color: #326740; font-weight: 700; }
-  .st-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 4px; }
-  .st-row button { min-height: 40px; border-radius: 10px; border: 1px solid #d3c5ce; background: #fff; font-size: 12.5px; font-weight: 700; color: #140f13; cursor: pointer; }
-  .st-row button.active { background: #21452b; border-color: #21452b; color: #fff; }
+  .btn-open { width: 100%; min-height: 44px; border: none; border-radius: 10px; background: #428a55; color: #fff; font-weight: 700; cursor: pointer; }
+  /* timeline log */
+  .timeline { display: flex; flex-direction: column; }
+  .tl-item { display: flex; gap: 10px; background: #fff; border: 1px solid #e9e2e7; border-radius: 16px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .tl-ava { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #21452b, #428a55); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; flex: none; }
+  .tl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .tl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .tl-name { font-weight: 700; font-size: 13.5px; color: #140f13; }
+  .tl-time { font-size: 11px; color: #74586a; white-space: nowrap; }
+  .tl-text { margin: 0 !important; font-size: 14.5px !important; color: #140f13; }
+  .tl-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tl-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: #74586a; background: #f4f0f3; padding: 4px 9px; border-radius: 99px; }
+  .tl-chip .material-symbols-outlined { font-size: 14px; }
+  .tl-last { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #74586a; background: #f4f0f3; border-radius: 10px; padding: 7px 10px; }
+  .tl-last .material-symbols-outlined { font-size: 15px; }
+  .tl-last span { margin: 0; }
+  .tl-open { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed #e9e2e7; padding-top: 8px; }
+  .tl-open p { margin: 0 !important; font-size: 13px !important; color: #140f13; }
+  .tl-open a { color: #326740; font-weight: 700; }
+  .tl-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; }
+  .tl-more { font-size: 12px !important; color: #74586a !important; }
+  .chat { display: flex; gap: 8px; align-items: flex-start; }
+  .chat-ava { width: 30px; height: 30px; border-radius: 50%; background: #eef7f0; color: #21452b; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex: none; }
+  .chat-bubble { flex: 1; background: #eef7f0; border-radius: 4px 14px 14px 14px; padding: 8px 11px; }
+  .chat-bubble p { margin: 2px 0 0 !important; font-size: 13px !important; color: #140f13; }
+  .chat-bubble a { color: #326740; font-weight: 700; }
+  .chat-name { font-size: 11.5px; font-weight: 700; color: #21452b; }
+  .chat-name span { font-weight: 400; color: #74586a; }
+  .btn-more { width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid #d3c5ce; background: #fff; font-weight: 700; font-size: 14px; color: #21452b; cursor: pointer; margin-top: 2px; }
 </style>

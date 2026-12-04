@@ -14,9 +14,11 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/camera": "latest",
     "@capacitor/core": "latest",
     "@capacitor/splash-screen": "latest",
+    "@capacitor/status-bar": "^9.0.2",
     "framework7": "^9.4.0",
     "framework7-icons": "^5.0.5",
     "framework7-svelte": "^9.4.0",

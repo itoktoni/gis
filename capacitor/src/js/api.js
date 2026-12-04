@@ -18,7 +18,9 @@ apiConfig.subscribe((v) => {
 export function apiUrl(path) {
   let cfg;
   apiConfig.subscribe((v) => (cfg = v))();
-  const base = (cfg.baseUrl || "").replace(/\/$/, "");
+  let base = (cfg.baseUrl || "").trim().replace(/\/$/, "");
+  // toleransi: kalau user isi domain saja tanpa /api, tambahkan otomatis
+  if (base && !/\/api$/.test(base)) base += "/api";
   return base + (path.startsWith("/") ? path : "/" + path);
 }
 
@@ -42,3 +44,15 @@ export async function apiFetch(path, opts = {}) {
 
 // Filter yang diminta dari halaman lain (mis. Beranda → Laporan)
 export const laporanFilter = writable("all");
+// ID laporan yang harus langsung terbuka (mis. dari Kebun → Laporan)
+export const laporanOpen = writable(null);
+
+// ID user yang login (dari profile yang di-cache saat login)
+export function currentUserId() {
+  try {
+    const raw = localStorage.getItem("kalteng2_profile");
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return p?.user?.id ?? p?.data?.user?.id ?? p?.data?.id ?? p?.id ?? null;
+  } catch { return null; }
+}

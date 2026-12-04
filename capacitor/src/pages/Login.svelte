@@ -1,7 +1,7 @@
 <script>
   import { apiConfig, apiFetch } from "../js/api.js";
   import { createEventDispatcher } from "svelte";
-  import apnLogo from "../assets/apn.png";
+  import apnLogo from "../assets/icon.jpg";
   import k3Logo from "../assets/k3.png";
   const dispatch = createEventDispatcher();
   let email = "", password = "", msg = "", busy = false, showCfg = false;

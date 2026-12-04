@@ -64,7 +64,16 @@ class AuthController extends Controller
             'name' => 'sometimes|string|max:255',
             'email' => 'sometimes|string|email|max:255|unique:users,email,'.$user->id,
             'phone' => 'sometimes|nullable|string|max:20|unique:users,phone,'.$user->id,
+            'current_password' => 'required_with:password|string',
+            'password' => 'sometimes|string|min:8|confirmed',
         ]);
+
+        if ($request->filled('password')) {
+            if (! $request->filled('current_password') || ! Hash::check($request->current_password, $user->password)) {
+                return response()->json(['message' => 'Password lama salah.'], 422);
+            }
+            $user->password = Hash::make($request->password);
+        }
 
         if ($request->has('name')) {
             $user->name = $request->name;

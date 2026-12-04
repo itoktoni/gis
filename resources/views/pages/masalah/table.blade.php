@@ -68,7 +68,7 @@
                     <td class="max-w-md">
                         <div class="flex items-start gap-3">
                             @if($table->masalah_file)
-                            <a href="{{ $table->file_url }}" target="_blank" class="shrink-0">
+                            <a href="{{ $table->file_url }}" class="shrink-0 photo-popup" data-full="{{ $table->file_url }}" data-cap="{{ $table->hasKebun?->kebun_nama ?? '' }} — {{ $table->masalah_tanggal?->format('d/m/Y') ?? '' }}">
                                 <img src="{{ $table->file_url }}" alt="Foto" class="w-14 h-14 rounded-lg object-cover border border-outline-variant hover:ring-2 hover:ring-primary/30 transition-all">
                             </a>
                             @endif
@@ -89,7 +89,7 @@
                     @foreach($data as $table)
                     <div class="border border-outline-variant rounded-xl p-4 bg-surface-container-lowest shadow-sm" data-id="{{ $table->field_primary }}">
                         @if($table->masalah_file)
-                        <a href="{{ $table->file_url }}" target="_blank" class="block mb-3 -mt-1 -mx-1">
+                        <a href="{{ $table->file_url }}" class="block mb-3 -mt-1 -mx-1 photo-popup" data-full="{{ $table->file_url }}" data-cap="{{ $table->hasKebun?->kebun_nama ?? '' }} — {{ $table->masalah_tanggal?->format('d/m/Y') ?? '' }}">
                             <img src="{{ $table->file_url }}" alt="Foto" class="w-full h-40 rounded-lg object-cover border border-outline-variant">
                         </a>
                         @endif
@@ -121,4 +121,39 @@
     <input type="hidden" class="module" value="{{ Str::beforeLast(request()->route()->uri(), '/') }}">
     <script src="/js/table.js"></script>
     <script>initTable('{{ $sortField }}', '{{ $sortDir }}');</script>
+
+    {{-- Popup foto: klik thumbnail → overlay fullscreen, klik di luar / ✕ / Esc untuk tutup --}}
+    <div id="photoPopup" class="hidden fixed inset-0 z-[200] items-center justify-center bg-black/80 p-4">
+        <figure class="max-w-3xl w-full">
+            <img id="photoPopupImg" src="" alt="Foto" class="w-full max-h-[80vh] rounded-xl object-contain bg-black" />
+            <figcaption class="mt-2 flex items-center justify-between gap-2 text-sm text-white">
+                <span id="photoPopupCap"></span>
+                <span class="flex gap-2">
+                    <a id="photoPopupOpen" href="#" target="_blank" class="rounded-lg bg-white/20 px-3 py-1.5 text-xs font-semibold hover:bg-white/30">Buka penuh</a>
+                    <button type="button" onclick="closePhotoPopup()" class="rounded-lg bg-white/20 px-3 py-1.5 text-xs font-semibold hover:bg-white/30">Tutup ✕</button>
+                </span>
+            </figcaption>
+        </figure>
+    </div>
+    <script>
+        function closePhotoPopup() {
+            var p = document.getElementById('photoPopup');
+            p.classList.add('hidden'); p.classList.remove('flex');
+            document.getElementById('photoPopupImg').src = '';
+        }
+        (function () {
+            var popup = document.getElementById('photoPopup');
+            popup.addEventListener('click', function (e) { if (e.target === popup) closePhotoPopup(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePhotoPopup(); });
+            document.addEventListener('click', function (e) {
+                var a = e.target.closest ? e.target.closest('a.photo-popup') : null;
+                if (!a) return;
+                e.preventDefault();
+                document.getElementById('photoPopupImg').src = a.getAttribute('data-full') || a.href;
+                document.getElementById('photoPopupCap').textContent = a.getAttribute('data-cap') || '';
+                document.getElementById('photoPopupOpen').href = a.href;
+                popup.classList.remove('hidden'); popup.classList.add('flex');
+            });
+        })();
+    </script>
 </x-layouts::app>

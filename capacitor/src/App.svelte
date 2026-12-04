@@ -1,7 +1,9 @@
 <script>
   import { App, View, Page } from "framework7-svelte";
   import { onMount } from "svelte";
-  import { apiConfig, laporanFilter } from "./js/api.js";
+  import { apiConfig, laporanFilter, laporanOpen } from "./js/api.js";
+  import { App as CapApp } from "@capacitor/app";
+  import { Capacitor } from "@capacitor/core";
   import Dashboard from "./pages/Dashboard.svelte";
   import Peta from "./pages/Peta.svelte";
   import Kebun from "./pages/Kebun.svelte";
@@ -12,6 +14,30 @@
 
   let tab = "dashboard";
   let authed = false;
+  let toast = "";
+  let lastBack = 0, toastTimer = null;
+  function showToast(t) {
+    toast = t;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast = ""), 2000);
+  }
+  function onBack() {
+    // 1. halaman dalam (detail kebun / detail laporan / edit) tangani sendiri
+    try { if (typeof window.__ptBack === "function" && window.__ptBack()) return; } catch {}
+    // 2. tab peta kembali ke kebun
+    if (authed && tab === "peta") { tab = "kebun"; return; }
+    // 3. tab lain kembali ke beranda
+    if (authed && tab !== "dashboard") { tab = "dashboard"; return; }
+    // 4. terakhir: konfirmasi keluar (tekan 2x)
+    const now = Date.now();
+    if (now - lastBack < 2000) {
+      if (Capacitor.isNativePlatform()) CapApp.exitApp();
+      else toast = "";
+    } else {
+      lastBack = now;
+      showToast("Tekan sekali lagi untuk keluar");
+    }
+  }
   const f7params = { name: "PalmTrack BOD", theme: "md" };
   const menus = [
     { id: "dashboard", icon: "home", label: "Beranda" },
@@ -25,13 +51,21 @@
     if (typeof d === "string") { tab = d; return; }
     if (d && typeof d.tab === "string") {
       if (d.filter) laporanFilter.set(d.filter);
+      if (d.openId) laporanOpen.set(d.openId);
       tab = d.tab;
     }
   }
   onMount(() => {
     window.addEventListener("pt:tab", onGoto);
     let v; apiConfig.subscribe((x) => (v = x))(); authed = !!(v.token && v.token.length > 5);
-    return () => window.removeEventListener("pt:tab", onGoto);
+    let backSub = null;
+    if (Capacitor.isNativePlatform()) {
+      CapApp.addListener("backButton", onBack).then((h) => (backSub = h)).catch(() => {});
+    }
+    return () => {
+      window.removeEventListener("pt:tab", onGoto);
+      backSub?.remove();
+    };
   });
   apiConfig.subscribe((v) => { authed = !!(v.token && v.token.length > 5); if (!authed) tab = "dashboard"; });
 </script>
@@ -48,6 +82,7 @@
         {:else if tab === "laporan"}<Laporan />
         {:else if tab === "peta"}<Peta />
         {:else}<Setting />{/if}
+        <div style="height:130px"></div>
         <nav class="pt-tabbar" aria-label="Menu Utama">
           {#each menus as m}
             <button class:active={tab === m.id} on:click={() => (tab = m.id)} aria-current={tab === m.id ? "page" : undefined}>
@@ -56,7 +91,7 @@
             </button>
           {/each}
         </nav>
-        <div style="height:110px"></div>
+        {#if toast}<div class="exit-toast">{toast}</div>{/if}
       {/if}
     </Page>
   </View>
@@ -64,11 +99,12 @@
 
 <style>
   .pt-tabbar {
-    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 50;
-    background: #fff; border: 1px solid #e9e2e7; border-radius: 24px;
+    position: fixed; left: 12px; right: 12px; bottom: 0; z-index: 100;
+    background: #fff; border: 1px solid #e9e2e7; border-bottom: none; border-radius: 24px 24px 0 0;
     display: grid; grid-template-columns: repeat(5, 1fr);
     max-width: 696px; margin: 0 auto; padding: 6px;
-    box-shadow: 0 12px 32px rgba(12,24,15,.16);
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 32px rgba(12,24,15,.14);
   }
   .pt-tabbar button {
     background: none; border: none; border-radius: 18px; cursor: pointer;
@@ -79,4 +115,10 @@
   .pt-tabbar button .material-symbols-outlined { font-size: 25px; line-height: 1; }
   .pt-tabbar button.active { background: #eef7f0; color: #21452b; }
   .pt-tabbar button.active .material-symbols-outlined { font-variation-settings: "FILL" 1; }
+  .exit-toast {
+    position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #140f13; color: #fff; font-size: 13.5px; font-weight: 600;
+    padding: 12px 20px; border-radius: 999px; z-index: 100; white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,.3);
+  }
 </style>

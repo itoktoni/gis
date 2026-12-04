@@ -20,6 +20,7 @@ class Masalah extends BaseModel
         'masalah_dokumen',
         'masalah_link',
         'masalah_status',
+        'created_by',
     ];
 
     public static $filterColumns = [
@@ -71,6 +72,16 @@ class Masalah extends BaseModel
     public function hasKebun()
     {
         return $this->belongsTo(Kebun::class, 'masalah_id_kebun', 'kebun_id');
+    }
+
+    public function hasPencatat()
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id');
+    }
+
+    public function hasKomentar()
+    {
+        return $this->hasMany(MasalahKomentar::class, 'masalah_id', 'masalah_id')->orderBy('id');
     }
 
     public static function statusOptions(): array

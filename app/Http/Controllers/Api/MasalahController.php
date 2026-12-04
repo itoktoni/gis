@@ -59,7 +59,7 @@ class MasalahController extends Controller
     public function index(Request $request): JsonResponse
     {
         $rows = scopeKebun(
-            Masalah::with('hasKebun')->orderByDesc('masalah_tanggal')->orderByDesc('masalah_id'),
+            Masalah::with(['hasKebun', 'hasPencatat', 'hasKomentar.hasUser'])->orderByDesc('masalah_tanggal')->orderByDesc('masalah_id'),
             'masalah_id_kebun'
         )->when($request->filled('kebun_id'), fn ($q) => $q->where('masalah_id_kebun', $request->input('kebun_id')))
         ->when($request->filled('status'), fn ($q) => $q->where('masalah_status', $request->input('status')))
@@ -68,6 +68,8 @@ class MasalahController extends Controller
             'tanggal' => $m->masalah_tanggal?->toDateString(),
             'kebun_id' => $m->masalah_id_kebun,
             'kebun' => $m->hasKebun?->kebun_nama,
+            'created_by' => $m->created_by,
+            'pencatat' => $m->hasPencatat?->name,
             'permasalahan' => $m->masalah_permasalahan,
             'kondisi' => $m->masalah_kondisi,
             'dampak' => $m->masalah_dampak,
@@ -76,12 +78,55 @@ class MasalahController extends Controller
             'status' => $m->masalah_status,
             'status_label' => $m->status_label,
             'file_url' => $m->file_url ? url($m->file_url) : null,
+            'file_src' => \App\Http\Controllers\Api\FileController::signed($m->masalah_file),
             'dokumen_url' => $m->dokumen_url ? url($m->dokumen_url) : null,
             'dokumen_urls' => array_map(fn ($p) => url($p), $m->dokumenUrls()),
+            'dokumen_srcs' => array_values(array_filter(array_map(fn ($p) => \App\Http\Controllers\Api\FileController::signed($p), $m->dokumenUrls()))),
             'links' => $m->linkList(),
+            'komentar' => $m->hasKomentar->map(fn (\App\Models\MasalahKomentar $k) => [
+                'id' => $k->id,
+                'isi' => $k->isi,
+                'user' => $k->hasUser?->name,
+                'file_url' => $k->file_url ? url($k->file_url) : null,
+                'file_src' => \App\Http\Controllers\Api\FileController::signed($k->file),
+                'links' => $k->linkList(),
+                'created_at' => $k->created_at?->toDateTimeString(),
+            ])->all(),
         ]);
 
         return response()->json(['data' => $rows]);
+    }
+
+    /**
+     * Ubah isi laporan (teks + status + link).
+     * PUT /api/masalah/{id} (auth:sanctum)
+     */
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $model = scopeKebun(Masalah::query(), 'masalah_id_kebun')->findOrFail($id);
+        // Hanya pencatat (atau data lama tanpa pemilik) yang boleh mengubah laporan
+        if ($model->created_by && (int) $model->created_by !== (int) $request->user()?->id) {
+            return response()->json(['message' => 'Hanya pencatat laporan yang boleh mengubah. Silakan tambah info.'], 403);
+        }
+        $data = $request->validate([
+            'masalah_tanggal' => 'sometimes|nullable|date',
+            'masalah_permasalahan' => 'sometimes|required|string|max:500',
+            'masalah_kondisi' => 'sometimes|nullable|string',
+            'masalah_dampak' => 'sometimes|nullable|string',
+            'masalah_penyebab' => 'sometimes|nullable|string',
+            'masalah_rtl' => 'sometimes|nullable|string',
+            'masalah_status' => 'sometimes|required|in:open,proses,selesai',
+            'masalah_link' => 'sometimes|nullable|string',
+        ]);
+        if (array_key_exists('masalah_link', $data)) {
+            $data['masalah_link'] = self::normalizeLink($data['masalah_link']);
+        }
+        $model->update($data);
+
+        return response()->json([
+            'message' => 'Laporan diperbarui.',
+            'data' => ['id' => $model->masalah_id],
+        ]);
     }
 
     /**
@@ -91,6 +136,9 @@ class MasalahController extends Controller
     public function updateStatus(Request $request, int $id): JsonResponse
     {
         $model = scopeKebun(Masalah::query(), 'masalah_id_kebun')->findOrFail($id);
+        if ($model->created_by && (int) $model->created_by !== (int) $request->user()?->id) {
+            return response()->json(['message' => 'Hanya pencatat laporan yang boleh mengubah status. Silakan tambah info.'], 403);
+        }
         $data = $request->validate(['status' => 'required|in:open,proses,selesai']);
         $model->update(['masalah_status' => $data['status']]);
 
@@ -128,6 +176,7 @@ class MasalahController extends Controller
 
         $data['masalah_link'] = self::normalizeLink($request->input('masalah_link'));
         $data['masalah_status'] = 'open';
+        $data['created_by'] = $request->user()?->id;
         $data['masalah_tanggal'] ??= now()->toDateString();
 
         if ($request->hasFile('masalah_file')) {
@@ -154,6 +203,66 @@ class MasalahController extends Controller
             'message' => 'Laporan tersimpan.',
             'data' => ['id' => $model->masalah_id],
         ], 201);
+    }
+
+    /**
+     * Daftar tambahan info sebuah laporan.
+     * GET /api/masalah/{id}/komentar (auth:sanctum)
+     */
+    public function komentarIndex(Request $request, int $id): JsonResponse
+    {
+        $model = scopeKebun(Masalah::query(), 'masalah_id_kebun')->findOrFail($id);
+
+        return response()->json(['data' => $model->hasKomentar->map(fn (\App\Models\MasalahKomentar $k) => [
+            'id' => $k->id,
+            'isi' => $k->isi,
+            'user' => $k->hasUser?->name,
+            'file_url' => $k->file_url ? url($k->file_url) : null,
+            'file_src' => \App\Http\Controllers\Api\FileController::signed($k->file),
+            'links' => $k->linkList(),
+            'created_at' => $k->created_at?->toDateTimeString(),
+        ])]);
+    }
+
+    /**
+     * Tambah info/data ke laporan (semua user berhak, pemilik tidak harus).
+     * POST /api/masalah/{id}/komentar (auth:sanctum)
+     */
+    public function komentarStore(Request $request, int $id): JsonResponse
+    {
+        $model = scopeKebun(Masalah::query(), 'masalah_id_kebun')->findOrFail($id);
+        $data = $request->validate([
+            'isi' => 'required|string',
+            'file' => 'nullable|image|max:5120',
+            'link' => 'nullable|string',
+        ]);
+        $data['masalah_id'] = $model->masalah_id;
+        $data['user_id'] = $request->user()?->id;
+        $data['link'] = self::normalizeLink($request->input('link'));
+        if ($request->hasFile('file')) {
+            $data['file'] = uploadFile($request->file('file'), 'masalah_komentar', ['max_size' => 5120]);
+        }
+        $k = \App\Models\MasalahKomentar::create($data);
+
+        return response()->json([
+            'message' => 'Info tambahan tersimpan.',
+            'data' => ['id' => $k->id],
+        ], 201);
+    }
+
+    /**
+     * Hapus laporan (hanya pencatat).
+     * DELETE /api/masalah/{id} (auth:sanctum)
+     */
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $model = scopeKebun(Masalah::query(), 'masalah_id_kebun')->findOrFail($id);
+        if ($model->created_by && (int) $model->created_by !== (int) $request->user()?->id) {
+            return response()->json(['message' => 'Hanya pencatat laporan yang boleh menghapus.'], 403);
+        }
+        $model->delete();
+
+        return response()->json(['message' => 'Laporan dihapus.']);
     }
 
     private static function normalizeLink($value): ?string
