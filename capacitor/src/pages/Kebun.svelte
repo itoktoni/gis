@@ -56,6 +56,7 @@
   }
   function badge(s) { return s === "selesai" ? ["b-ok", "check_circle", "Selesai"] : s === "proses" ? ["b-warn", "autorenew", "Diproses"] : ["b-red", "error", "Terbuka"]; }
   function goLap(id) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: { tab: "laporan", openId: id } })); }
+  function https(u) { return u && u.indexOf("http://") === 0 ? u.replace("http://", "https://") : u; }
 </script>
 
 <Page>
@@ -194,7 +195,7 @@
                     {#if c.kondisi}<p><b>Kondisi:</b> {c.kondisi}</p>{/if}
                     {#if c.dampak}<p><b>Dampak:</b> {c.dampak}</p>{/if}
                     {#if c.rtl}<p><b>RTL:</b> {c.rtl}</p>{/if}
-                    {#if c.file_src || c.file_url}<a href={c.file_src || c.file_url} target="_blank" rel="noreferrer"><img src={c.file_src || c.file_url} alt="foto" class="tl-img" loading="lazy" /></a>{/if}
+                    {#if c.file_url || c.file_src}<a href={https(c.file_url || c.file_src)} target="_blank" rel="noreferrer"><img src={https(c.file_url || c.file_src)} alt="foto" class="tl-img" loading="lazy" /></a>{/if}
                     {#each komen.slice(-3) as k}
                       <div class="chat">
                         <div class="chat-ava">{(k.user || "?").trim().charAt(0).toUpperCase()}</div>

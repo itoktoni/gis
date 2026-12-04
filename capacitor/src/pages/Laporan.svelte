@@ -6,6 +6,16 @@
   let rows = [], q = "", f = "all", offline = false, openId = null, msg = "";
   let myId = null, editId = null, edit = {}, tambahId = null;
   let tIsi = "", tLink = "", tFoto = null, tFotoPrev = "", tFotoInput = null;
+  let imgFail = {};
+  // file_url (storage langsung) lebih dulu — file_src butuh deploy force-https di server
+  function imgSrc(c) { return https(c.file_url || c.file_src || ""); }
+  function foto(c) { return imgFail[c.id] ? "" : (imgFail[c.id + "_s"] && c.file_src ? https(c.file_src) : imgSrc(c)); }
+  function https(u) { return u && u.indexOf("http://") === 0 ? u.replace("http://", "https://") : u; }
+  function imgErr(c) {
+    // coba URL satunya dulu, kalau dua-duanya gagal tandai rusak
+    if (c.file_src && !imgFail[c.id + "_s"]) { imgFail[c.id + "_s"] = true; }
+    else imgFail[c.id] = true;
+  }
   function go(t) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: t })); }
   async function load() {
     try {
@@ -221,13 +231,13 @@
                 {#if c.dampak}<p><b>Dampak:</b> {c.dampak}</p>{/if}
                 {#if c.penyebab}<p><b>Penyebab:</b> {c.penyebab}</p>{/if}
                 {#if c.rtl}<p><b>RTL:</b> {c.rtl}</p>{/if}
-                {#if c.file_src || c.file_url}
-                  {@const fsrc = c.file_src || c.file_url}
+                {#if foto(c)}
                   <p><b>Foto:</b></p>
-                  <a href={fsrc} target="_blank" rel="noreferrer"><img src={fsrc} alt="foto laporan" class="detail-img" loading="lazy" /></a>
+                  <a href={https(c.file_url) || foto(c)} target="_blank" rel="noreferrer"><img src={foto(c)} alt="foto laporan" class="detail-img" loading="lazy" on:error={() => { imgErr(c); rows = rows; }} /></a>
+                  {#if imgFail[c.id]}<p class="f-warn">⚠ Foto gagal dimuat dari server. <a href={https(c.file_url) || foto(c)} target="_blank" rel="noreferrer">Coba buka langsung</a></p>{/if}
                 {/if}
-                {#if c.dokumen_srcs?.length}<p><b>Dokumen ({c.dokumen_srcs.length}):</b></p>{#each c.dokumen_srcs as u, i}<p><a href={u} target="_blank" rel="noreferrer">📄 Dokumen {i + 1}</a></p>{/each}
-                {:else if c.dokumen_urls?.length}<p><b>Dokumen ({c.dokumen_urls.length}):</b></p>{#each c.dokumen_urls as u, i}<p><a href={u} target="_blank" rel="noreferrer">📄 Dokumen {i + 1}</a></p>{/each}{/if}
+                {#if c.dokumen_urls?.length}<p><b>Dokumen ({c.dokumen_urls.length}):</b></p>{#each c.dokumen_urls as u, i}<p><a href={https(u)} target="_blank" rel="noreferrer">📄 Dokumen {i + 1}</a></p>{/each}
+                {:else if c.dokumen_srcs?.length}<p><b>Dokumen ({c.dokumen_srcs.length}):</b></p>{#each c.dokumen_srcs as u, i}<p><a href={https(u)} target="_blank" rel="noreferrer">📄 Dokumen {i + 1}</a></p>{/each}{/if}
                 {#if c.links?.length}<p><b>Tautan ({c.links.length}):</b></p>{#each c.links as u}<p><a href={u} target="_blank" rel="noreferrer">🔗 {u.length > 48 ? u.slice(0, 48) + "…" : u}</a></p>{/each}{/if}
                 {#if isOwner(c)}
                   <div class="st-alone">
@@ -242,7 +252,7 @@
                   {#each c.komentar as k}
                     <div class="kom">
                       <p>{k.isi}</p>
-                      {#if k.file_src || k.file_url}<p><a href={k.file_src || k.file_url} target="_blank" rel="noreferrer"><img src={k.file_src || k.file_url} alt="foto tambahan" class="detail-img" loading="lazy" /></a></p>{/if}
+                      {#if k.file_url || k.file_src}<p><a href={https(k.file_url || k.file_src)} target="_blank" rel="noreferrer"><img src={https(k.file_url || k.file_src)} alt="foto tambahan" class="detail-img" loading="lazy" /></a></p>{/if}
                       {#each k.links || [] as u}<p><a href={u} target="_blank" rel="noreferrer">🔗 {u.length > 48 ? u.slice(0, 48) + "…" : u}</a></p>{/each}
                       <p class="kom-by">{k.user || "Pengguna"} · {k.created_at || ""}</p>
                     </div>
@@ -342,4 +352,5 @@
   .btn-bat { min-height: 44px; border-radius: 10px; border: 1px solid #d3c5ce; background: #fff; font-weight: 700; cursor: pointer; }
   .ok-box { background: #eef7f0 !important; color: #21452b !important; border-color: #badec4 !important; }
   .f-hint { font-size: 12px; color: #74586a; }
+  .f-warn { font-size: 12.5px !important; color: #a22a36 !important; background: #faebec; border-radius: 8px; padding: 8px 10px; }
 </style>

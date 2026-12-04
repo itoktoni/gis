@@ -68,9 +68,7 @@
                     <td class="max-w-md">
                         <div class="flex items-start gap-3">
                             @if($table->masalah_file)
-                            <a href="{{ $table->file_url }}" class="shrink-0 photo-popup" data-full="{{ $table->file_url }}" data-cap="{{ $table->hasKebun?->kebun_nama ?? '' }} — {{ $table->masalah_tanggal?->format('d/m/Y') ?? '' }}">
-                                <img src="{{ $table->file_url }}" alt="Foto" class="w-14 h-14 rounded-lg object-cover border border-outline-variant hover:ring-2 hover:ring-primary/30 transition-all">
-                            </a>
+                            <img src="{{ $table->file_url }}" data-full="{{ $table->file_url }}" class="photo-thumb w-14 h-14 rounded-lg object-cover border border-outline-variant cursor-zoom-in hover:ring-2 hover:ring-primary/30 transition-all" alt="Foto" loading="lazy" data-cap-kebun="{{ $table->hasKebun?->kebun_nama ?? '-' }}" data-cap-date="{{ $table->masalah_tanggal?->format('d/m/Y') ?? '-' }}" data-cap-status="{{ $table->status_label }}" data-cap-desc="{{ $table->masalah_permasalahan }}">
                             @endif
                             <div class="min-w-0">
                                 <p class="font-medium">{{ \Illuminate\Support\Str::limit($table->masalah_permasalahan, 80) }}</p>
@@ -89,9 +87,7 @@
                     @foreach($data as $table)
                     <div class="border border-outline-variant rounded-xl p-4 bg-surface-container-lowest shadow-sm" data-id="{{ $table->field_primary }}">
                         @if($table->masalah_file)
-                        <a href="{{ $table->file_url }}" class="block mb-3 -mt-1 -mx-1 photo-popup" data-full="{{ $table->file_url }}" data-cap="{{ $table->hasKebun?->kebun_nama ?? '' }} — {{ $table->masalah_tanggal?->format('d/m/Y') ?? '' }}">
-                            <img src="{{ $table->file_url }}" alt="Foto" class="w-full h-40 rounded-lg object-cover border border-outline-variant">
-                        </a>
+                        <img src="{{ $table->file_url }}" data-full="{{ $table->file_url }}" class="photo-thumb block mb-3 w-full h-40 rounded-lg object-cover border border-outline-variant cursor-zoom-in" alt="Foto" loading="lazy" data-cap-kebun="{{ $table->hasKebun?->kebun_nama ?? '-' }}" data-cap-date="{{ $table->masalah_tanggal?->format('d/m/Y') ?? '-' }}" data-cap-status="{{ $table->status_label }}" data-cap-desc="{{ $table->masalah_permasalahan }}">
                         @endif
                         <div class="flex items-center justify-between gap-2 mb-1">
                             <p class="text-sm font-bold text-on-surface truncate">{{ $table->hasKebun?->kebun_nama ?? '-' }}</p>
@@ -122,37 +118,143 @@
     <script src="/js/table.js"></script>
     <script>initTable('{{ $sortField }}', '{{ $sortDir }}');</script>
 
-    {{-- Popup foto: klik thumbnail → overlay fullscreen, klik di luar / ✕ / Esc untuk tutup --}}
-    <div id="photoPopup" class="hidden fixed inset-0 z-[200] items-center justify-center bg-black/80 p-4">
-        <figure class="max-w-3xl w-full">
-            <img id="photoPopupImg" src="" alt="Foto" class="w-full max-h-[80vh] rounded-xl object-contain bg-black" />
-            <figcaption class="mt-2 flex items-center justify-between gap-2 text-sm text-white">
-                <span id="photoPopupCap"></span>
-                <span class="flex gap-2">
-                    <a id="photoPopupOpen" href="#" target="_blank" class="rounded-lg bg-white/20 px-3 py-1.5 text-xs font-semibold hover:bg-white/30">Buka penuh</a>
-                    <button type="button" onclick="closePhotoPopup()" class="rounded-lg bg-white/20 px-3 py-1.5 text-xs font-semibold hover:bg-white/30">Tutup ✕</button>
-                </span>
-            </figcaption>
-        </figure>
-    </div>
-    <script>
-        function closePhotoPopup() {
-            var p = document.getElementById('photoPopup');
-            p.classList.add('hidden'); p.classList.remove('flex');
-            document.getElementById('photoPopupImg').src = '';
+    {{-- PhotoSwipe lightbox — sama seperti halaman check-in report --}}
+    <link rel="stylesheet" href="{{ asset('vendor/photoswipe/photoswipe.css') }}">
+    <style>
+        .pswp__custom-caption {
+            position: absolute; left: 0; right: 0; bottom: 0; z-index: 160;
+            padding: 16px 18px 14px; color: #fff; font-size: 13px; line-height: 1.55;
+            background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.4) 65%, transparent);
+            pointer-events: none; text-align: left;
         }
+        .pswp__custom-caption b { font-size: 14px; }
+    </style>
+    <script src="{{ asset('vendor/photoswipe/photoswipe.umd.min.js') }}"></script>
+    <script src="{{ asset('vendor/photoswipe/photoswipe-lightbox.umd.min.js') }}"></script>
+    <script>
         (function () {
-            var popup = document.getElementById('photoPopup');
-            popup.addEventListener('click', function (e) { if (e.target === popup) closePhotoPopup(); });
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePhotoPopup(); });
+            if (window.__masalahPswpInit) return;
+            window.__masalahPswpInit = true;
+
+            function esc(s) {
+                var d = document.createElement('div');
+                d.textContent = (s == null ? '' : String(s));
+                return d.innerHTML;
+            }
+
+            function captionHtml(cap) {
+                return '<div><b>' + esc(cap.kebun) + '</b> &nbsp;&middot;&nbsp; ' + esc(cap.date) + ' &nbsp;&middot;&nbsp; Status: ' + esc(cap.status) + '</div>'
+                    + '<div style="opacity:.9">' + esc(cap.desc) + '</div>';
+            }
+
+            function collect() {
+                var all = Array.prototype.slice.call(document.querySelectorAll('img.photo-thumb[data-full]'));
+                var groups = {};
+                all.forEach(function (el) {
+                    var url = el.getAttribute('data-full');
+                    if (!url) return;
+                    (groups[url] = groups[url] || []).push(el);
+                });
+
+                var items = [];
+                var byUrl = {};
+                Object.keys(groups).forEach(function (url) {
+                    var els = groups[url];
+                    var host = els[0], w = 0, h = 0, vis = null;
+                    for (var i = 0; i < els.length; i++) {
+                        if (els[i].naturalWidth) { host = els[i]; w = els[i].naturalWidth; h = els[i].naturalHeight; break; }
+                    }
+                    for (var j = 0; j < els.length; j++) {
+                        var r = els[j].getBoundingClientRect();
+                        if (r.width > 0 && r.height > 0) { vis = els[j]; break; }
+                    }
+                    var cap = {
+                        kebun: host.getAttribute('data-cap-kebun') || '-',
+                        date: host.getAttribute('data-cap-date') || '-',
+                        status: host.getAttribute('data-cap-status') || '-',
+                        desc: host.getAttribute('data-cap-desc') || ''
+                    };
+                    byUrl[url] = items.length;
+                    items.push({
+                        src: url,
+                        w: w,
+                        h: h,
+                        msrc: url,
+                        element: vis || host,
+                        alt: cap.kebun + ' — ' + cap.date,
+                        captionHtml: captionHtml(cap)
+                    });
+                });
+
+                return { items: items, byUrl: byUrl };
+            }
+
+            var lightbox = null;
+            function ensureLightbox() {
+                if (lightbox) return lightbox;
+
+                lightbox = new PhotoSwipeLightbox({
+                    pswpModule: PhotoSwipe,
+                    arrowKeys: true,
+                    escKey: true,
+                    returnFocus: true,
+                    counter: true,
+                    zoom: true,
+                    wheelToZoom: true,
+                    close: true,
+                    preload: [1, 2]
+                });
+
+                lightbox.on('uiRegister', function () {
+                    lightbox.pswp.ui.registerElement({
+                        name: 'custom-caption',
+                        className: 'pswp__custom-caption',
+                        appendTo: 'wrapper',
+                        order: 9,
+                        onInit: function (el, pswp) {
+                            var render = function () {
+                                el.innerHTML = (pswp.currSlide && pswp.currSlide.data.captionHtml) || '';
+                            };
+                            pswp.on('change', render);
+                            render();
+                        }
+                    });
+                });
+
+                return lightbox;
+            }
+
+            function open(url) {
+                if (!url || !window.PhotoSwipe || !window.PhotoSwipeLightbox) return;
+                var c = collect();
+                if (!c.items.length) return;
+                var idx = Object.prototype.hasOwnProperty.call(c.byUrl, url) ? c.byUrl[url] : 0;
+
+                var need = c.items.filter(function (it) { return !it.w; });
+                function go() { ensureLightbox().loadAndOpen(idx, c.items); }
+                if (!need.length) { go(); return; }
+
+                var pending = need.length;
+                need.forEach(function (it) {
+                    var im = new Image();
+                    im.onload = im.onerror = function () {
+                        it.w = im.naturalWidth || 1200;
+                        it.h = im.naturalHeight || 1600;
+                        if (--pending === 0) go();
+                    };
+                    im.src = it.src;
+                });
+            }
+
             document.addEventListener('click', function (e) {
-                var a = e.target.closest ? e.target.closest('a.photo-popup') : null;
-                if (!a) return;
-                e.preventDefault();
-                document.getElementById('photoPopupImg').src = a.getAttribute('data-full') || a.href;
-                document.getElementById('photoPopupCap').textContent = a.getAttribute('data-cap') || '';
-                document.getElementById('photoPopupOpen').href = a.href;
-                popup.classList.remove('hidden'); popup.classList.add('flex');
+                var t = e.target;
+                if (!t || !t.closest) return;
+                if (t.closest('a,button,input,label,select,textarea')) return;
+
+                var thumb = t.closest('img.photo-thumb[data-full]');
+                if (thumb && thumb.getAttribute('data-full')) {
+                    open(thumb.getAttribute('data-full'));
+                }
             });
         })();
     </script>

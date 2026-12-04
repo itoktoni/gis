@@ -35,6 +35,10 @@ class FileController extends Controller
     public static function signed(?string $path): ?string
     {
         if (empty($path)) return null;
+        // Paksa https bila aplikasi berjalan di https (hindari mixed-content di HP)
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
 
         return URL::temporarySignedRoute('api.file', now()->addDays(7), ['path' => $path]);
     }

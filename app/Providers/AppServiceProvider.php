@@ -74,7 +74,11 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(NotificationSent::class, SendNotificationViaCentrifugo::class);
 
-        // URL::forceScheme('https');
+        // Paksa https untuk semua URL yang digenerate bila APP_URL https
+        // (server di balik proxy sehingga request terlihat http).
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
         // Blaze::optimize()->in(resource_path('views/components'));
 
         Blade::directive('bind', function ($expression) {
