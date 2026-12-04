@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Env
+.env
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Android (generated, regenerable via `npx cap add android` + sync)
+android/
+android_backup/
+
+# Java / Gradle caches
+.gradle/
+local.properties
+*.hprof
+
+# Capacitor assets source (keep resources/, ignore nothing here)
+# resources/ di-commit agar icon/splash bisa di-regenerate

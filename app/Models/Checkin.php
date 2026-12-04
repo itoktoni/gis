@@ -58,6 +58,12 @@ class Checkin extends BaseModel
         return $this->belongsTo(Kunjungan::class, 'kunjungan_id', 'kunjungan_id');
     }
 
+    /** Nama kebun via titik kunjungan (checkin biasa tanpa titik → null). */
+    public function getKebunNamaAttribute(): ?string
+    {
+        return $this->hasKunjungan?->hasKebun?->kebun_nama;
+    }
+
     public function hasSignature()
     {
         return $this->belongsTo(Signature::class, 'signature_id', 'id');

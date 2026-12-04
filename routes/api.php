@@ -27,6 +27,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/absensi/checkins', [\App\Http\Controllers\Api\AbsensiController::class, 'index']);
     // Tanda tangan digital (port digitalsignature)
     Route::get('/absensi/reminder-config', [\App\Http\Controllers\Api\AbsensiController::class, 'reminderConfig']);
+    // Laporan masalah / Catat (port portabel web masalah/create)
+    Route::get('/masalah/kebun-options', [\App\Http\Controllers\Api\MasalahController::class, 'kebunOptions']);
+    Route::get('/kebun/summary', [\App\Http\Controllers\Api\MasalahController::class, 'kebunSummary']);
+    Route::get('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'showSummary']);
+    Route::post('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'storeSummary']);
+    Route::get('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'index']);
+    Route::post('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'store']);
+    Route::post('/masalah/{id}/status', [\App\Http\Controllers\Api\MasalahController::class, 'updateStatus']);
     Route::post('/ttd/sign/image', [\App\Http\Controllers\Api\TtdController::class, 'signImage']);
     Route::post('/ttd/sign/pdf', [\App\Http\Controllers\Api\TtdController::class, 'signPdf']);
     Route::post('/ttd/sign/string', [\App\Http\Controllers\Api\TtdController::class, 'signString']);

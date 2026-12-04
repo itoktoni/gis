@@ -19,9 +19,9 @@
 <br>
 <h4>Detail Check-In</h4>
 <table>
-<tr><th>No</th><th>Foto</th><th>Tanggal</th><th>Karyawan</th><th>Jenis</th><th>Titik</th><th>Status</th><th>Selisih</th><th>Alamat</th><th>Keterangan</th></tr>
+<tr><th>No</th><th>Foto</th><th>Tanggal</th><th>Karyawan</th><th>Jenis</th><th>Titik</th><th>Kebun</th><th>Status</th><th>Selisih</th><th>Alamat</th><th>Keterangan</th></tr>
 @foreach($data as $i => $table)
-<tr><td>{{ $i+1 }}</td><td>@if($table->photo_path)<img class="foto" src="{{ Storage::url($table->photo_path) }}" alt="foto check-in" />@else - @endif</td><td>{{ $table->created_at?->format('Y-m-d H:i') }}</td><td>{{ $table->hasUser?->name }}</td><td>{{ $table->kunjungan_id ? 'Kunjungan' : 'Checkin' }}</td><td>{{ $table->hasKunjungan?->kunjungan_nama ?? '-' }}</td><td>{{ $table->status }}</td><td>{{ formatJarak($table->selisih_radius_m, true) }}</td><td>{{ $table->address }}</td><td>{{ $table->checkin_keterangan ?? '-' }}</td></tr>
+<tr><td>{{ $i+1 }}</td><td>@if($table->photo_path)<img class="foto" src="{{ Storage::url($table->photo_path) }}" alt="foto check-in" />@else - @endif</td><td>{{ $table->created_at?->format('Y-m-d H:i') }}</td><td>{{ $table->hasUser?->name }}</td><td>{{ $table->kunjungan_id ? 'Kunjungan' : 'Checkin' }}</td><td>{{ $table->hasKunjungan?->kunjungan_nama ?? '-' }}</td><td>{{ $table->kebun_nama ?? '-' }}</td><td>{{ $table->status }}</td><td>{{ formatJarak($table->selisih_radius_m, true) }}</td><td>{{ $table->address }}</td><td>{{ $table->checkin_keterangan ?? '-' }}</td></tr>
 @endforeach
 </table>
 

@@ -60,6 +60,13 @@ class MasalahController extends Controller
             $request->merge(['masalah_file' => $foto]);
         }
 
+        $dokumen = $this->handleDokumen($request, null);
+        if ($dokumen !== null) {
+            $request->merge(['masalah_dokumen' => $dokumen]);
+        }
+
+        $request->merge(['masalah_link' => $this->normalizeLink($request->input('masalah_link'))]);
+
         return $this->traitPostCreate($request);
     }
 
@@ -72,6 +79,13 @@ class MasalahController extends Controller
         if ($foto !== $existing) {
             $request->merge(['masalah_file' => $foto]);
         }
+
+        $dokumen = $this->handleDokumen($request, $masalah->masalah_dokumen ?? null);
+        if ($dokumen !== ($masalah->masalah_dokumen ?? null)) {
+            $request->merge(['masalah_dokumen' => $dokumen]);
+        }
+
+        $request->merge(['masalah_link' => $this->normalizeLink($request->input('masalah_link'))]);
 
         return $this->traitPostUpdate($request, $id);
     }
@@ -98,14 +112,67 @@ class MasalahController extends Controller
         return $existing;
     }
 
+    private function handleDokumen(GeneralRequest $request, ?string $existing): ?string
+    {
+        $files = $request->file('masalah_dokumen');
+        if (! empty($files)) {
+            $files = is_array($files) ? $files : [$files];
+            $paths = [];
+            foreach ($files as $file) {
+                if (! $file || ! $file->isValid()) continue;
+                $maxKb = 10240;
+                if ($file->getSize() > $maxKb * 1024) {
+                    throw ValidationException::withMessages(['masalah_dokumen' => 'Ukuran dokumen maksimal 10MB.']);
+                }
+                $ext = strtolower($file->getClientOriginalExtension());
+                if (! in_array($ext, ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png'])) {
+                    throw ValidationException::withMessages(['masalah_dokumen' => 'Dokumen harus pdf/doc/xls/gambar.']);
+                }
+                $paths[] = $file->storeAs('masalah_dokumen', sanitizeFileName($file->getClientOriginalName()), 'public');
+            }
+            if (! empty($paths)) {
+                $this->deleteMasalahFile($existing);
+                // kompatibel: 1 file = string biasa, banyak = JSON
+                return count($paths) === 1 ? $paths[0] : json_encode($paths);
+            }
+        }
+
+        if ($request->boolean('remove_masalah_dokumen')) {
+            $this->deleteMasalahFile($existing);
+
+            return null;
+        }
+
+        return $existing;
+    }
+
+    /** Normalisasi textarea link (satu baris satu URL) menjadi JSON atau null. */
+    private function normalizeLink($value): ?string
+    {
+        if (is_array($value)) {
+            $links = $value;
+        } else {
+            $links = preg_split('/[\r\n,]+/', (string) $value);
+        }
+        $links = array_values(array_unique(array_filter(array_map('trim', $links))));
+        if (empty($links)) return null;
+
+        return count($links) === 1 ? $links[0] : json_encode($links);
+    }
+
     private function deleteMasalahFile(?string $path): void
     {
         if (empty($path)) {
             return;
         }
-        $file = storage_path('app/public/'.$path);
-        if (is_file($file)) {
-            unlink($file);
+        $paths = json_decode($path, true);
+        $paths = is_array($paths) ? $paths : [$path];
+        foreach ($paths as $p) {
+            if (empty($p) || ! is_string($p)) continue;
+            $file = storage_path('app/public/'.$p);
+            if (is_file($file)) {
+                unlink($file);
+            }
         }
     }
 }

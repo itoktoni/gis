@@ -22,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * @mixin IdeHelperUser
  */
-#[Fillable(['name', 'email', 'password', 'role', 'phone', 'avatar', 'verified_at', 'checkin_secret'])]
+#[Fillable(['name', 'email', 'password', 'role', 'jabatan', 'phone', 'avatar', 'verified_at', 'checkin_secret'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'checkin_secret'])]
 class User extends Authenticatable
 {
@@ -57,11 +57,13 @@ class User extends Authenticatable
         'email' => 'Email',
         'phone' => 'Phone',
         'role' => 'Role',
+        'jabatan' => 'Jabatan',
     ];
 
     public static $sortColumns = [
         'name',
         'email',
+        'jabatan',
         'phone',
         'role',
     ];
@@ -75,6 +77,8 @@ class User extends Authenticatable
             'name' => 'required|string',
             'email' => 'required|string',
             'role' => 'string',
+            'jabatan' => 'nullable|string|max:100',
+            'phone' => 'nullable|string|max:20',
             'password' => 'string',
             'avatar' => 'nullable|string|max:255',
         ];

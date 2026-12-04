@@ -30,13 +30,13 @@
 
     <h4>Detail Check-In</h4>
     <table class="data">
-        <thead><tr><th>No</th><th>Foto</th><th>Tanggal</th><th>Karyawan</th><th>Jenis</th><th>Titik</th><th>Status</th><th>Selisih</th><th>Alamat</th><th>Keterangan</th></tr></thead>
+        <thead><tr><th>No</th><th>Foto</th><th>Tanggal</th><th>Karyawan</th><th>Jenis</th><th>Titik</th><th>Kebun</th><th>Status</th><th>Selisih</th><th>Alamat</th><th>Keterangan</th></tr></thead>
         <tbody>
             @forelse($data as $i => $table)
             @php $fotoFile = $table->photo_path ? storage_path('app/public/'.$table->photo_path) : null; @endphp
-            <tr><td>{{ $i + 1 }}</td><td>@if($fotoFile && is_file($fotoFile))<img class="foto" src="{{ $fotoFile }}" />@else - @endif</td><td>{{ $table->created_at?->format('Y-m-d H:i') }}</td><td>{{ $table->hasUser?->name }}</td><td>{{ $table->kunjungan_id ? 'Kunjungan' : 'Checkin' }}</td><td>{{ $table->hasKunjungan?->kunjungan_nama ?? '-' }}</td><td>{{ $table->status }}</td><td>{{ formatJarak($table->selisih_radius_m, true) }}</td><td>{{ $table->address }}</td><td>{{ $table->checkin_keterangan ?? '-' }}</td></tr>
+            <tr><td>{{ $i + 1 }}</td><td>@if($fotoFile && is_file($fotoFile))<img class="foto" src="{{ $fotoFile }}" />@else - @endif</td><td>{{ $table->created_at?->format('Y-m-d H:i') }}</td><td>{{ $table->hasUser?->name }}</td><td>{{ $table->kunjungan_id ? 'Kunjungan' : 'Checkin' }}</td><td>{{ $table->hasKunjungan?->kunjungan_nama ?? '-' }}</td><td>{{ $table->kebun_nama ?? '-' }}</td><td>{{ $table->status }}</td><td>{{ formatJarak($table->selisih_radius_m, true) }}</td><td>{{ $table->address }}</td><td>{{ $table->checkin_keterangan ?? '-' }}</td></tr>
             @empty
-            <tr><td colspan="10" style="text-align:center">Tidak ada data.</td></tr>
+            <tr><td colspan="11" style="text-align:center">Tidak ada data.</td></tr>
             @endforelse
         </tbody>
     </table>

@@ -115,7 +115,14 @@
         </x-table>
 
         <x-pagination :paginator="$data" />
-        <x-action :model="$model" :action="['create', 'delete']"/>
+        <x-action :model="$model" :action="['create', 'delete']">
+            @can('sppd', $model)
+            <a href="{{ moduleRoute('getSppd') }}" wire:navigate class="inline-flex items-center justify-center gap-1 h-8 md:h-10 px-2.5 md:px-4 text-xs md:text-sm font-semibold rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-all shrink-0">
+                <span class="material-symbols-outlined text-base md:text-xl">flight_takeoff</span>
+                <span class="hidden sm:inline">Buat SPPD</span>
+            </a>
+            @endcan
+        </x-action>
 
         <div class="h-16"></div>
     </div>

@@ -3,10 +3,8 @@
 <head>
     <meta charset="utf-8">
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12pt; line-height: 1.6; color: #111; }
-        .kop { text-align: center; border-bottom: 3px double #111; padding-bottom: 10px; margin-bottom: 20px; }
-        .kop h2 { margin: 0; font-size: 18pt; }
-        .kop p { margin: 2px 0 0; font-size: 10pt; }
+        @page { margin: 110px 25px 75px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12pt; line-height: 1.6; color: #111; margin: 0; }
         .meta { margin-bottom: 16px; }
         .meta td { vertical-align: top; padding: 1px 6px 1px 0; }
         .isi { text-align: justify; }
@@ -16,10 +14,8 @@
     </style>
 </head>
 <body>
-    <div class="kop">
-        <h2>{{ config('app.name', 'Perusahaan') }}</h2>
-        @if($surat->hasDivisi)<p>{{ $surat->hasDivisi->divisi_nama }}</p>@endif
-    </div>
+    {{-- Logo header (berulang tiap halaman). Diatur di Settings → Website. --}}
+    @include('partials.report-kop', ['kop' => $kop ?? null, 'pdf' => true])
 
     <table class="meta">
         <tr><td>Nomor</td><td>:</td><td>{{ $surat->surat_nomor ?? '-' }}</td></tr>
@@ -40,5 +36,13 @@
             </td>
         </tr>
     </table>
+
+    {{-- Logo footer (berulang tiap halaman). Blok TTD tidak dipakai di sini
+        karena surat sudah membawa tanda tangannya sendiri di isi. --}}
+    @if(! empty($kopImgFooter))
+    <div style="position:fixed;bottom:-60px;left:0;right:0;text-align:center;">
+        <img src="{{ $kopImgFooter }}" alt="Footer" style="width:100%;max-height:50px;">
+    </div>
+    @endif
 </body>
 </html>

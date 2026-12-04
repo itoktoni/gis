@@ -17,6 +17,8 @@ class Masalah extends BaseModel
         'masalah_penyebab',
         'masalah_rtl',
         'masalah_file',
+        'masalah_dokumen',
+        'masalah_link',
         'masalah_status',
     ];
 
@@ -60,6 +62,8 @@ class Masalah extends BaseModel
             'masalah_penyebab' => 'nullable|string',
             'masalah_rtl' => 'nullable|string',
             'masalah_file' => 'nullable|string|max:255',
+            'masalah_dokumen' => 'nullable|string',
+            'masalah_link' => 'nullable|string',
             'masalah_status' => 'nullable|string|max:20',
         ];
     }
@@ -81,6 +85,40 @@ class Masalah extends BaseModel
     public function getFileUrlAttribute(): string
     {
         return fileUrl($this->masalah_file);
+    }
+
+    public function getDokumenUrlAttribute(): string
+    {
+        return fileUrl($this->dokumenList()[0] ?? null);
+    }
+
+    /** Daftar semua path dokumen (kompatibel: string tunggal lama atau JSON array). */
+    public function dokumenList(): array
+    {
+        $v = $this->masalah_dokumen;
+        if (empty($v)) return [];
+        if (is_array($v)) return array_values($v);
+        $d = json_decode($v, true);
+        if (is_array($d)) return array_values($d);
+
+        return [$v];
+    }
+
+    public function dokumenUrls(): array
+    {
+        return array_map(fn ($p) => fileUrl($p), $this->dokumenList());
+    }
+
+    /** Daftar tautan dokumen (satu baris satu link, disimpan JSON). */
+    public function linkList(): array
+    {
+        $v = $this->masalah_link;
+        if (empty($v)) return [];
+        if (is_array($v)) return array_values(array_filter($v));
+        $d = json_decode($v, true);
+        if (is_array($d)) return array_values(array_filter($d));
+
+        return [$v];
     }
 
     public function getStatusLabelAttribute(): string

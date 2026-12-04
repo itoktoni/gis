@@ -69,4 +69,89 @@ class KebunController extends Controller
     {
         return scopeKebun($this->model->with(['hasPt', 'hasDistrik'])->withCount(['hasMasalah as has_masalah_aktif_count' => fn ($q) => $q->where('masalah_status', '!=', 'selesai')]), 'kebun_id');
     }
+
+    public function getTable(GeneralRequest $request)
+    {
+        $perPage = (int) $request->input('per_page', 25);
+        $data = $this->getData()->paginate($perPage)->withQueryString();
+
+        return $this->views($this->template(), [
+            'data' => $data,
+            'fields' => $this->getFields(),
+        ]);
+    }
+
+    public function getShow(GeneralRequest $request, $id)
+    {
+        $kebun = scopeKebun($this->model->with(['hasPt', 'hasDistrik']), 'kebun_id')->findOrFail($id);
+        $masalah = \App\Models\Masalah::where('masalah_id_kebun', $kebun->kebun_id)
+            ->orderByDesc('masalah_tanggal')->orderByDesc('masalah_id')->get();
+        $summary = $this->buildSummary($kebun, $masalah);
+
+        return $this->views($this->template('show'), [
+            'model' => $kebun,
+            'masalah' => $masalah,
+            'summary' => $summary,
+        ]);
+    }
+
+    public function getSummary(GeneralRequest $request, $id)
+    {
+        $kebun = scopeKebun($this->model->query(), 'kebun_id')->findOrFail($id);
+        $saved = app(\App\Services\KebunSummaryService::class)->generate($kebun->kebun_id, $request->user()?->id);
+        $text = $saved->summary;
+
+        if ($request->expectsJson() || $request->wantsJson() || $request->is('api/*')) {
+            return response()->json(['summary' => $text]);
+        }
+
+        return redirect()->back()->with('ai_summary', $text);
+    }
+
+    private function buildSummary($kebun, $masalah): array
+    {
+        return [
+            'total' => $masalah->count(),
+            'open' => $masalah->where('masalah_status', 'open')->count(),
+            'proses' => $masalah->where('masalah_status', 'proses')->count(),
+            'selesai' => $masalah->where('masalah_status', 'selesai')->count(),
+            'terakhir' => $masalah->first()?->masalah_tanggal,
+            'terlama' => $masalah->last()?->masalah_tanggal,
+        ];
+    }
+
+    private function aiSummary($kebun, $masalah): string
+    {
+        if ($masalah->isEmpty()) {
+            return 'Belum ada permasalahan tercatat untuk '.$kebun->kebun_nama.'.';
+        }
+        $lines = $masalah->take(30)->map(fn ($m) => '- '.$m->masalah_tanggal?->format('d/m/Y').': '.$m->masalah_permasalahan.' ['.$m->masalah_status.']')->implode("\n");
+        $prompt = 'Buatkan ringkasan eksekutif berbahasa Indonesia untuk kebun '.$kebun->kebun_nama.' berdasarkan riwayat permasalahan berikut (urut terbaru dulu). Sebutkan total, status dominan, pola berulang, dan rekomendasi RTL.'."\n".$lines;
+        $apiKey = (string) config('services.openai.api_key', '');
+        if ($apiKey === '') {
+            $open = $masalah->whereIn('masalah_status', ['open', 'proses'])->count();
+            $top = $masalah->take(3)->map(fn ($m) => $m->masalah_permasalahan)->implode('; ');
+
+            return 'Ringkasan '.$kebun->kebun_nama.': total '.$masalah->count().' kejadian, '.$open.' belum selesai. Terbaru: '.$top.'. (Isi OPENAI_API_KEY untuk ringkasan AI penuh.)';
+        }
+        try {
+            $baseUrl = rtrim((string) config('services.openai.base_url', 'https://api.openai.com'), '/');
+            if (! str_ends_with($baseUrl, '/chat/completions')) {
+                $baseUrl .= (str_ends_with($baseUrl, '/v1') ? '' : '/v1').'/chat/completions';
+            }
+            $res = \Illuminate\Support\Facades\Http::timeout(60)->withToken($apiKey)->acceptJson()->post($baseUrl, [
+                'model' => (string) config('services.openai.model', 'gpt-4o-mini'),
+                'temperature' => 0.3,
+                'messages' => [
+                    ['role' => 'system', 'content' => 'Kamu asisten perkebunan sawit berbahasa Indonesia. Ringkas jelas dan actionable.'],
+                    ['role' => 'user', 'content' => $prompt],
+                ],
+            ]);
+            $text = trim((string) $res->json('choices.0.message.content', ''));
+
+            return $text !== '' ? $text : 'AI mengembalikan jawaban kosong.';
+        } catch (\Throwable $e) {
+            return 'Gagal memanggil AI: '.$e->getMessage();
+        }
+    }
 }

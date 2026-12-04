@@ -9,8 +9,10 @@
 
                 <x-input col="6" name="name" />
                 <x-input col="6" name="email" />
+                <x-input col="6" name="phone" label="No. HP" />
                 <x-input col="6" type="password" name="password" />
                 <x-select col="6" name="role" :options="$role"/>
+                <x-input col="6" name="jabatan" label="Jabatan" placeholder="Mis. Staf Pengadaan" />
 
                 <x-select col="12" name="kebun_ids[]" label="Batasi Akses Kebun" :multiple="true" size="6" :options="$kebunOptions" :default="$model?->hasKebunList->pluck('kebun_id')->all() ?? []" helper="Kosongkan = akses semua kebun. Tahan Ctrl/Shift + klik untuk memilih beberapa (mis. hanya 2 kebun)." />
 

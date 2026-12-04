@@ -13,7 +13,12 @@ class SuratExportService
     {
         $surat->loadMissing(['hasDivisi', 'hasTemplate']);
 
-        return Pdf::loadView('pages.surat.print', ['surat' => $surat])->setPaper('a4');
+        // Kop + logo header/footer sebagai data-URI (aman untuk DomPDF).
+        $kop = ReportKopService::make('SURAT');
+
+        return Pdf::loadView('pages.surat.print', array_merge(
+            ['surat' => $surat], $kop, ReportKopService::pdfImages()
+        ))->setPaper('a4');
     }
 
     public function docx(Surat $surat): string

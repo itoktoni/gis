@@ -1,0 +1,12 @@
+{
+  "appId": "com.itoktoni.dashboardkebun",
+  "appName": "PalmTrack",
+  "webDir": "dist",
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 1500,
+      "backgroundColor": "#0c180f"
+    }
+  }
+}

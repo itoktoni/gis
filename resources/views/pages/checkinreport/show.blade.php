@@ -116,6 +116,7 @@
                     @endif
                     @if($kunjungan)
                     <dt class="text-on-surface-variant">Titik kunjungan</dt><dd class="col-span-2">{{ $kunjungan->kunjungan_nama }} <span class="text-on-surface-variant">(radius {{ $kunjungan->kunjungan_radius_m }} m &middot; {{ $kunjungan->kunjungan_status }})</span></dd>
+                    <dt class="text-on-surface-variant">Kebun</dt><dd class="col-span-2 font-medium">{{ $kunjungan->hasKebun?->kebun_nama ?? '-' }}</dd>
                     @if($kunjungan->kunjungan_keterangan)
                     <dt class="text-on-surface-variant">Keterangan titik</dt><dd class="col-span-2">{{ $kunjungan->kunjungan_keterangan }}</dd>
                     @endif

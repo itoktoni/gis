@@ -205,10 +205,21 @@ function scopeKebun($query, string $column)
  */
 function kebunOptions(): array
 {
-    return \App\Models\Kebun::with('hasPt')->orderBy('kebun_nama')
+    return \App\Models\Kebun::with(['hasPt', 'hasDistrik'])->orderBy('kebun_nama')
         ->when(allowedKebunIds(), fn ($q, $ids) => $q->whereIn('kebun_id', $ids))
         ->get()
-        ->mapWithKeys(fn ($k) => [$k->kebun_id => $k->kebun_nama.($k->hasPt ? ' - '.($k->hasPt->pt_kode ?: $k->hasPt->pt_nama) : '')])
+        ->mapWithKeys(function ($k) {
+            $pt = $k->hasPt?->pt_nama;
+            $distrik = $k->hasDistrik?->distrik_nama;
+            // Kebun yang namanya = nama PT (20 PT utama): tampil "Nama — Distrik X"
+            if ($pt && mb_strtolower($k->kebun_nama) === mb_strtolower($pt)) {
+                $label = $k->kebun_nama.($distrik ? ' — '.$distrik : '');
+            } else {
+                $label = $k->kebun_nama.($pt ? ' — '.$pt : '').($distrik ? ' ('.$distrik.')' : '');
+            }
+
+            return [$k->kebun_id => $label];
+        })
         ->all();
 }
 

@@ -8,6 +8,7 @@ use App\Http\Requests\GeneralRequest;
 use App\Models\Divisi;
 use App\Models\Surat;
 use App\Models\SuratTemplate;
+use App\Models\User;
 use App\Services\SuratExportService;
 use App\Services\SuratNomorService;
 use Carbon\Carbon;
@@ -174,6 +175,187 @@ class SuratController extends Controller
             'template' => $template,
             'placeholders' => $placeholders,
         ]);
+    }
+
+    /**
+     * Form khusus SPPD: pilih daftar pegawai, tanggal berangkat/kembali,
+     * nomor backdate-aware (base = surat terdekat sebelum tanggal).
+     */
+    public function getSppd(GeneralRequest $request)
+    {
+        $template = SuratTemplate::where('surat_template_kode', 'SPPD')->first();
+        abort_unless($template, 404, 'Template SPPD belum ada. Jalankan migrasi database.');
+
+        $pegawai = User::orderBy('name')->get(['id', 'name', 'jabatan']);
+
+        return $this->views($this->template('sppd'), array_merge($this->share(), [
+            'template' => $template,
+            'pegawaiOptions' => $pegawai->mapWithKeys(fn ($u) => [
+                $u->id => $u->name.($u->jabatan ? ' — '.$u->jabatan : ''),
+            ]),
+            'pegawaiJabatan' => $pegawai->mapWithKeys(fn ($u) => [$u->id => (string) ($u->jabatan ?? '')]),
+            'kategoriOptions' => [
+                'Mendesak' => 'Mendesak',
+                'Segera' => 'Segera',
+                'Biasa' => 'Biasa',
+                'Rahasia' => 'Rahasia',
+            ],
+        ]));
+    }
+
+    /**
+     * Preview nomor SPPD untuk tanggal + divisi (dipakai AJAX saat tanggal berubah).
+     */
+    public function getNomorPreview(GeneralRequest $request, SuratNomorService $nomor)
+    {
+        $request->validate([
+            'tanggal' => 'required|date',
+            'divisi_id' => 'nullable|exists:divisi,divisi_id',
+        ]);
+
+        $divisi = $request->filled('divisi_id') ? Divisi::find($request->input('divisi_id')) : null;
+        $gen = $nomor->generateSppd($divisi?->divisi_kode, $request->input('tanggal'));
+        $ref = $gen['ref'];
+
+        return response()->json([
+            'nomor' => $gen['nomor'],
+            'base' => $gen['base'],
+            'n' => $gen['n'],
+            'ref_nomor' => $ref?->surat_nomor,
+            'ref_tanggal' => $ref?->surat_tanggal?->format('Y-m-d'),
+        ]);
+    }
+
+    public function postSppd(GeneralRequest $request, SuratNomorService $nomor)
+    {
+        $template = SuratTemplate::where('surat_template_kode', 'SPPD')->firstOrFail();
+
+        $request->validate([
+            'surat_tanggal' => 'required|date',
+            'surat_nomor' => 'nullable|string|max:255',
+            'surat_id_divisi' => 'required|exists:divisi,divisi_id',
+            'kategori' => 'nullable|string|max:50',
+            'tempat' => 'nullable|string|max:100',
+            'surat_lampiran' => 'nullable|string|max:50',
+            'pegawai_ids' => 'required|array|min:1',
+            'pegawai_ids.*' => 'exists:users,id',
+            'jabatan' => 'nullable|array',
+            'jabatan.*' => 'nullable|string|max:100',
+            'pejabat_id' => 'required|exists:users,id',
+            'penandatangan_id' => 'required|exists:users,id',
+            'maksud' => 'required|string|max:2000',
+            'tempat_tujuan' => 'required|string|max:255',
+            'tgl_berangkat' => 'required|date',
+            'tgl_kembali' => 'required|date|after_or_equal:tgl_berangkat',
+        ]);
+
+        $divisi = Divisi::findOrFail($request->input('surat_id_divisi'));
+        $tanggal = $request->input('surat_tanggal');
+
+        // Nomor: pakai yang diketik manual, atau generate backdate-aware.
+        // Bila nomor sudah terpakai di database (duplikat), otomatis naik
+        // ke nomor bebas berikutnya agar simpan tidak gagal.
+        $adjusted = false;
+        if ($request->filled('surat_nomor')) {
+            $typed = trim($request->input('surat_nomor'));
+            $parsed = $nomor->parseNomor($typed);
+            if ($parsed && $nomor->nomorExists($typed)) {
+                $n = $parsed['n'];
+                $guard = 0;
+                do {
+                    $n++;
+                    $typed = $nomor->buildNomor($parsed['base'], $n, $divisi->divisi_kode, $tanggal);
+                    $guard++;
+                } while ($nomor->nomorExists($typed) && $guard < 50);
+                $gen = ['nomor' => $typed, 'urut' => $n, 'base' => $parsed['base'], 'n' => $n];
+                $adjusted = true;
+            } else {
+                $gen = ['nomor' => $typed, 'urut' => $parsed['n'] ?? null, 'base' => $parsed['base'] ?? null, 'n' => $parsed['n'] ?? null];
+            }
+        } else {
+            $g = $nomor->generateSppd($divisi->divisi_kode, $tanggal);
+            $gen = ['nomor' => $g['nomor'], 'urut' => $g['n'], 'base' => $g['base'], 'n' => $g['n']];
+        }
+
+        // Daftar pegawai + jabatan (bisa override per surat).
+        $pegawaiRows = [];
+        $pegawaiNames = [];
+        foreach (array_unique(array_map('intval', (array) $request->input('pegawai_ids', []))) as $uid) {
+            $u = User::find($uid);
+            if (! $u) {
+                continue;
+            }
+            $jab = trim((string) ($request->input('jabatan.'.$uid, '') ?: ($u->jabatan ?? '')));
+            $pegawaiRows[] = ['id' => $u->id, 'nama' => $u->name, 'jabatan' => $jab];
+            $pegawaiNames[] = $u->name;
+        }
+        if ($pegawaiRows === []) {
+            throw ValidationException::withMessages(['pegawai_ids' => 'Pilih minimal 1 pegawai.']);
+        }
+
+        $pejabat = User::findOrFail($request->input('pejabat_id'));
+        $ttd = User::findOrFail($request->input('penandatangan_id'));
+
+        $berangkat = Carbon::parse($request->input('tgl_berangkat'));
+        $kembali = Carbon::parse($request->input('tgl_kembali'));
+        $lama = $berangkat->diffInDays($kembali) + 1; // inklusif: 3–7 Des = 5 hari
+
+        $tglId = fn ($d) => Carbon::parse($d)->locale('id')->isoFormat('D MMMM Y');
+
+        $listHtml = '<ol>';
+        foreach ($pegawaiRows as $i => $p) {
+            $listHtml .= '<li><strong>'.e($p['nama']).'</strong>'.($p['jabatan'] !== '' ? '<br>'.e($p['jabatan']) : '').'</li>';
+        }
+        $listHtml .= '</ol>';
+
+        $data = [
+            'nomor' => $gen['nomor'],
+            'tanggal_surat' => $tglId($tanggal),
+            'tempat' => $request->input('tempat', ''),
+            'pejabat_memerintah' => $pejabat->name,
+            'pegawai_rows' => $listHtml,
+            'maksud' => $request->input('maksud'),
+            'tempat_tujuan' => $request->input('tempat_tujuan'),
+            'tgl_berangkat' => $tglId($berangkat),
+            'tgl_kembali' => $tglId($kembali),
+            'lama' => $lama,
+            'penandatangan' => $ttd->name,
+            'jabatan_penandatangan' => $ttd->jabatan ?: $divisi->divisi_nama,
+            'kategori' => $request->input('kategori', ''),
+            'divisi_nama' => $divisi->divisi_nama,
+        ];
+
+        $request->merge([
+            'surat_jenis' => 'KELUAR',
+            'surat_kode_jenis' => 'SPPD',
+            'surat_nomor' => $gen['nomor'],
+            'surat_urut' => $gen['urut'],
+            'surat_tanggal' => $tanggal,
+            'surat_id_divisi' => $divisi->divisi_id,
+            'surat_id_template' => $template->surat_template_id,
+            'surat_perihal' => 'Perjalanan Dinas - '.implode(', ', $pegawaiNames),
+            'surat_dari' => auth()->user()->name,
+            'surat_kepada' => implode(', ', $pegawaiNames),
+            'surat_lampiran' => $request->input('surat_lampiran', '—'),
+            'surat_keterangan' => $request->input('kategori', ''),
+            'surat_data' => array_merge($data, [
+                'pegawai' => $pegawaiRows,
+                'pejabat' => ['id' => $pejabat->id, 'nama' => $pejabat->name],
+                'penandatangan' => ['id' => $ttd->id, 'nama' => $ttd->name],
+                'nomor_base' => $gen['base'],
+                'nomor_n' => $gen['n'],
+                'tgl_berangkat_raw' => $berangkat->toDateString(),
+                'tgl_kembali_raw' => $kembali->toDateString(),
+            ]),
+            'surat_isi' => $nomor->render($template->surat_template_isi, $data),
+        ]);
+
+        $payload = \App\Actions\CreateAction::run($request, $this->model);
+        if (! empty($payload['status']) && $adjusted) {
+            $payload['message'] .= ' Nomor disesuaikan menjadi '.$gen['nomor'].' karena sudah terpakai.';
+        }
+
+        return $this->response($payload);
     }
 
     public function postGenerate(GeneralRequest $request, SuratNomorService $nomor)

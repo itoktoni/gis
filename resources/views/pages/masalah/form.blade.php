@@ -21,6 +21,20 @@
                     :value="$model?->file_url"
                     helper="Ambil foto via kamera di HP atau pilih dari galeri (maks 5MB)" />
 
+                <x-file
+                    name="masalah_dokumen[]"
+                    label="Dokumen Pendukung"
+                    col="12"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                    :preview="false"
+                    :multiple="true"
+                    :value="$model?->dokumen_url"
+                    helper="Dokumen pendukung: bisa pilih banyak file sekaligus (BA/notulen PDF, Word, Excel, gambar, maks 10MB per file)" />
+
+                <x-textarea col="12" name="masalah_link" label="Tautan Dokumen (Google Drive)"
+                    :value="old('masalah_link', implode(chr(10), $model?->linkList() ?? []))"
+                    helper="Softcopy berupa link: tulis satu URL per baris (Google Drive, dsb.)" />
+
                 <x-textarea col="12" name="masalah_permasalahan" label="Permasalahan" />
                 <x-textarea col="6" name="masalah_kondisi" label="Kondisi Saat Ini" />
                 <x-textarea col="6" name="masalah_dampak" label="Dampak" />

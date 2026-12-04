@@ -83,6 +83,7 @@
                 <x-table-sort field="created_at" label="Tanggal" :sortField="$sortField" :sortDir="$sortDir" />
                 <th>User</th>
                 <th>Jenis</th>
+                <th>Kebun</th>
                 <x-table-sort field="status" label="Status" :sortField="$sortField" :sortDir="$sortDir" />
                 <x-table-sort field="selisih_radius_m" label="Selisih Radius" :sortField="$sortField" :sortDir="$sortDir" />
                 <x-table-sort field="address" label="Alamat" :sortField="$sortField" :sortDir="$sortDir" />
@@ -116,6 +117,7 @@
                     <td>
                         @if($table->kunjungan_id)<x-badge type="info">Kunjungan</x-badge>@if($table->hasKunjungan?->kunjungan_nama)<span class="block text-[10px] text-on-surface-variant">{{ $table->hasKunjungan->kunjungan_nama }}</span>@endif@else<x-badge type="soft">Checkin</x-badge>@endif
                     </td>
+                    <td>{{ $table->kebun_nama ?? '-' }}</td>
                     <td>
                         <x-badge :type="$table->status === 'valid' ? 'success' : ($table->status === 'invalid' ? 'warning' : 'error')">{{ $fmtStatus($table->status) }}</x-badge>
                     </td>
@@ -144,6 +146,7 @@
                             <x-badge class="ml-auto" :type="$table->status === 'valid' ? 'success' : ($table->status === 'invalid' ? 'warning' : 'error')">{{ $fmtStatus($table->status) }}</x-badge>
                         </div>
                         <p class="text-xs text-on-surface-variant line-clamp-2 mb-3">{{ $table->address ?? '-' }}</p>
+                        <p class="text-xs mb-3">Kebun: <span class="font-semibold">{{ $table->kebun_nama ?? '-' }}</span></p>
                         @if($table->checkin_keterangan)<p class="text-xs mb-3"><span class="text-on-surface-variant">Ket:</span> {{ $table->checkin_keterangan }}</p>@endif
                         <p class="text-xs mb-3">Selisih radius: <span class="font-semibold {{ $table->selisih_radius_m !== null && $table->selisih_radius_m > 0 ? 'text-red-600' : '' }}">{{ $fmtSelisih($table->selisih_radius_m) }}</span></p>
                         <div class="flex items-center justify-between pt-2 border-t border-outline-variant/50">

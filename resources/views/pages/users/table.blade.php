@@ -59,6 +59,10 @@
                                 <p class="text-xs font-medium text-on-surface">{{ $table->phone ?? '-' }}</p>
                             </div>
                             <div>
+                                <p class="text-[10px] text-on-surface-variant uppercase tracking-wide mb-0.5">Jabatan</p>
+                                <p class="text-xs font-medium text-on-surface">{{ $table->jabatan ?? '-' }}</p>
+                            </div>
+                            <div>
                                 <p class="text-[10px] text-on-surface-variant uppercase tracking-wide mb-0.5">Role</p>
                                 <p class="text-xs font-medium text-on-surface">{{ $table->role ?? '-' }}</p>
                             </div>

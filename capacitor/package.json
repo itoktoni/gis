@@ -1,0 +1,34 @@
+{
+  "name": "capacitor-app",
+  "version": "1.0.0",
+  "description": "An Amazing Capacitor App",
+  "type": "module",
+  "keywords": [
+    "capacitor",
+    "mobile"
+  ],
+  "scripts": {
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/camera": "latest",
+    "@capacitor/core": "latest",
+    "@capacitor/splash-screen": "latest",
+    "framework7": "^9.4.0",
+    "framework7-icons": "^5.0.5",
+    "framework7-svelte": "^9.4.0",
+    "leaflet": "^1.9.4",
+    "svelte": "^5.60.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "latest",
+    "@sveltejs/vite-plugin-svelte": "^5.1.1",
+    "vite": "^7.3.1"
+  },
+  "author": "",
+  "license": "ISC"
+}

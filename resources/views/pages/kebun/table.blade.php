@@ -32,6 +32,7 @@
         <x-table>
             <x-slot:head>
                 <x-table-checkbox :model="$model" onchange="toggleAll(this)" />
+                <th>No</th>
                 <th>Actions</th>
                 @foreach ($model::$sortColumns as $column)
                 <x-table-sort field="{{ $column }}" label="{{ $kebunLabels[$column] ?? formatLabel($column) }}" :sortField="$sortField" :sortDir="$sortDir" />
@@ -40,12 +41,14 @@
             </x-slot:head>
 
             <x-slot:body>
+                @php $no = ($data->currentPage() - 1) * $data->perPage() + 1; @endphp
                 @foreach($data as $table)
                 <tr>
                     <x-table-row-checkbox :model="$model" :value="$table->field_primary" />
+                    <td>{{ $no++ }}</td>
                     <x-table-action :model="$model" :id="$table->field_primary" />
                     @foreach ($model::$sortColumns as $column)
-                    <td>@if($column === 'kebun_id_pt'){{ $table->hasPt ? $table->hasPt->pt_kode.' - '.$table->hasPt->pt_nama : '-' }}@elseif($column === 'kebun_id_distrik'){{ $table->hasDistrik ? $table->hasDistrik->distrik_kode.' - '.$table->hasDistrik->distrik_nama : '-' }}@elseif(in_array($column, ['kebun_target_produksi_kg','kebun_rkap_kg'])){{ $table->$column !== null ? number_format($table->$column, 0, ',', '.') : '-' }}@else{{ $table->$column }}@endif</td>
+                    <td>@if($column === 'kebun_nama')<a href="{{ moduleRoute('getShow', ['id' => $table->field_primary]) }}" class="text-primary font-semibold hover:underline">{{ $table->$column }}</a>@elseif($column === 'kebun_id_pt'){{ $table->hasPt ? $table->hasPt->pt_kode.' - '.$table->hasPt->pt_nama : '-' }}@elseif($column === 'kebun_id_distrik'){{ $table->hasDistrik ? $table->hasDistrik->distrik_kode.' - '.$table->hasDistrik->distrik_nama : '-' }}@elseif(in_array($column, ['kebun_target_produksi_kg','kebun_rkap_kg'])){{ $table->$column !== null ? number_format($table->$column, 0, ',', '.') : '-' }}@else{{ $table->$column }}@endif</td>
                     @endforeach
                     <td>@if(($table->has_masalah_aktif_count ?? 0) > 0)<a href="/masalah/table?filters[masalah_id_kebun][$eq]={{ $table->field_primary }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 hover:underline"><span class="material-symbols-outlined text-sm">warning</span>{{ $table->has_masalah_aktif_count }}</a>@else<span class="text-on-surface-variant">-</span>@endif</td>
                 </tr>
@@ -107,6 +110,7 @@
         </x-table>
 
         <x-pagination :paginator="$data" />
+        <p class="text-sm text-on-surface-variant mt-2">Total: <strong>{{ number_format($data->total(), 0, ',', '.') }}</strong> kebun</p>
         <x-action :model="$model" :action="['create', 'delete']"/>
 
     </div>
