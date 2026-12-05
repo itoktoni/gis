@@ -3,9 +3,109 @@
   import { onMount, onDestroy } from "svelte";
   import { apiFetch } from "../js/api.js";
   function go(t) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: t })); }
-  let list = [], q = "", f = "all", offline = false;
+  let list = [], q = "", f = "all", fKab = "", offline = false;
   let sel = null, logs = [], loadingLogs = false, openId = null, logLimit = 5;
   let aiSummary = null, aiLoading = false, aiMsg = "";
+  let info = null, loadingInfo = false, showZero = false;
+  // Renderer Markdown ringan (heading, bold, list, tabel) untuk ringkasan AI
+  function md(src) {
+    if (!src) return "";
+    // Sembunyikan bagian yang tidak penting: statistik, lampiran, pola berulang
+    const skipHeading = /pola\s+berulang/i;
+    const skipPara = /^\s*(statistik\s+laporan|lampiran)\b/i;
+    const kept = [];
+    let skipping = false;
+    for (const ln of String(src).split("\n")) {
+      const t = ln.trim();
+      if (/^#{1,3}\s/.test(t)) {
+        skipping = skipHeading.test(t.replace(/^#+\s*/, ""));
+        if (skipping) continue;
+        kept.push(ln);
+        continue;
+      }
+      if (skipping) {
+        if (t === "" || /^\d+[.)]\s+/.test(t) || /^[-*]\s+/.test(t)) continue;
+        skipping = false;
+        kept.push(ln);
+        continue;
+      }
+      if (skipPara.test(t.replace(/[*_]/g, ""))) continue;
+      kept.push(ln);
+    }
+    const esc = kept.join("\n").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const inline = (t) => t
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>");
+    const rows = esc.split("\n");
+    let html = "", i = 0, listOpen = "";
+    const closeList = () => { if (listOpen) { html += "</" + listOpen + ">"; listOpen = ""; } };
+    const isTableRow = (l) => /^\|.*\|\s*$/.test(l.trim());
+    const isSepRow = (l) => l.includes("-") && /^\|?[\s:|\-]+\|?$/.test(l.trim());
+    while (i < rows.length) {
+      const t = rows[i].trim();
+      if (isTableRow(rows[i]) && i + 1 < rows.length && isSepRow(rows[i + 1])) {
+        // Tabel dirender sebagai list kartu agar muat di layar HP
+        const head = t.slice(1, t.lastIndexOf("|")).split("|").map((c) => inline(c.trim()));
+        html += "<div class=\"md-cards\">";
+        i += 2;
+        while (i < rows.length && isTableRow(rows[i]) && !isSepRow(rows[i])) {
+          const tt = rows[i].trim();
+          const dc = tt.slice(1, tt.lastIndexOf("|")).split("|").map((c) => inline(c.trim()));
+          html += "<div class=\"md-card\">" + dc.map((c, k) => "<div class=\"md-cell\"><span class=\"md-cap\">" + (head[k] || ("Kolom " + (k + 1))) + "</span><span>" + (c || "—") + "</span></div>").join("") + "</div>";
+          i++;
+        }
+        html += "</div>";
+        continue;
+      }
+      if (/^#{1,3}\s/.test(t)) {
+        closeList();
+        const lvl = t.match(/^#+/)[0].length;
+        html += "<h" + (lvl + 2) + " class=\"md-h\">" + inline(t.replace(/^#+\s*/, "")) + "</h" + (lvl + 2) + ">";
+      } else if (/^\d+[.)]\s+/.test(t)) {
+        if (listOpen !== "ol") { closeList(); html += "<ol class=\"md-list\">"; listOpen = "ol"; }
+        html += "<li>" + inline(t.replace(/^\d+[.)]\s+/, "")) + "</li>";
+      } else if (/^[-*]\s+/.test(t)) {
+        if (listOpen !== "ul") { closeList(); html += "<ul class=\"md-list\">"; listOpen = "ul"; }
+        html += "<li>" + inline(t.replace(/^[-*]\s+/, "")) + "</li>";
+      } else if (t === "") {
+        closeList();
+      } else {
+        closeList();
+        html += "<p class=\"md-p\">" + inline(t) + "</p>";
+      }
+      i++;
+    }
+    closeList();
+    return html;
+  }
+  const fmtHa = (v) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " Ha");
+  const fmtShort = (v) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("id-ID", { maximumFractionDigits: 1 }));
+  const num = (v) => Number(v) || 0;
+  // Komposisi areal tanam: inti / plasma / masyarakat
+  $: tanamSegs = info ? [
+    ["Inti", num(info.inti), "#21452b"],
+    ["Plasma", num(info.plasma), "#428a55"],
+    ["Masyarakat", num(info.masyarakat), "#e0a100"],
+  ].filter((s) => s[1] > 0) : [];
+  $: tanamTot = tanamSegs.reduce((a, s) => a + s[1], 0);
+  // Komposisi total areal: tanam / hutan / terbuka / emplasemen
+  $: arealSegs = info ? [
+    ["Areal Tanam", num(info.areal_tanam), "#21452b"],
+    ["Hutan", num(info.area_hutan), "#428a55"],
+    ["Terbuka & Belukar", num(info.lahan_terbuka_belukar), "#e0a100"],
+    ["Emplasemen", num(info.emplasemen), "#74586a"],
+  ].filter((s) => s[1] > 0) : [];
+  $: arealTot = info ? (num(info.total_areal) || arealSegs.reduce((a, s) => a + s[1], 0)) : 0;
+  $: infoRows = info ? INFO_ROWS.map(([key, label]) => ({ key, label, v: num(info[key]) })) : [];
+  $: infoNonZero = infoRows.filter((r) => r.v > 0);
+  $: infoZero = infoRows.filter((r) => r.v <= 0);
+  const INFO_ROWS = [
+    ["sukarela", "Sukarela"], ["sepihak", "Sepihak"], ["luas_sitaan_satgas_pkh", "Sitaan Satgas PKH"],
+    ["inti", "Inti"], ["plasma", "Plasma"], ["masyarakat", "Masyarakat"],
+    ["areal_tanam", "Areal Tanam"], ["area_hutan", "Area Hutan"], ["lahan_terbuka_belukar", "Lahan Terbuka & Belukar"],
+    ["emplasemen", "Emplasemen"], ["areal_non_tanam", "Areal Non Tanam"],
+    ["total_areal", "Total Areal"], ["luas_dikelola", "Luas Dikelola"],
+  ];
 
   async function load() {
     try {
@@ -23,12 +123,16 @@
   }
   onMount(load);
 
-  $: shown = list.filter((e) => (f === "all" || (f === "urgent" ? e.open + e.proses > 0 : e.open + e.proses === 0)) && (!q || e.name.toLowerCase().includes(q.toLowerCase())));
+  $: shown = list.filter((e) => (f === "all" || (f === "urgent" ? e.open + e.proses > 0 : e.open + e.proses === 0)) && (!fKab || (e.kabupaten || "Lainnya") === fKab) && (!q || e.name.toLowerCase().includes(q.toLowerCase())));
   $: nAktif = list.filter((e) => e.open + e.proses > 0).length;
+  $: totDikelola = list.reduce((a, e) => a + (Number(e.luas_dikelola) || 0), 0);
+  $: totAreal = list.reduce((a, e) => a + (Number(e.total_areal) || 0), 0);
+  $: perKab = list.reduce((m, e) => { const k = e.kabupaten || "Lainnya"; m[k] = (m[k] || 0) + 1; return m; }, {});
+  const fmtRibu = (v) => Number(v || 0).toLocaleString("id-ID", { maximumFractionDigits: 0 });
 
   async function buka(k) {
     sel = k; logs = []; openId = null; loadingLogs = true;
-    aiSummary = null; aiMsg = "";
+    aiSummary = null; aiMsg = ""; info = k; loadingInfo = true;
     document.getElementById("kebun-detail")?.scrollIntoView({ behavior: "smooth" });
     try {
       const d = await apiFetch("/masalah?kebun_id=" + k.id);
@@ -39,6 +143,11 @@
       const s = await apiFetch("/kebun/" + k.id + "/summary");
       aiSummary = s?.data ?? null;
     } catch { aiSummary = null; }
+    try {
+      const d2 = await apiFetch("/kebun/" + k.id);
+      info = { ...k, ...(d2?.data ?? {}) };
+    } catch { info = k; }
+    loadingInfo = false;
   }
   async function buatSummary() {
     aiLoading = true; aiMsg = "";
@@ -49,7 +158,7 @@
     } catch { aiMsg = "Gagal membuat summary."; }
     aiLoading = false;
   }
-  function tutup() { sel = null; logs = []; }
+  function tutup() { sel = null; logs = []; info = null; showZero = false; }
   onMount(() => { onDestroy(() => { if (typeof window !== "undefined" && window.__ptBack) window.__ptBack = null; }); });
   $: if (typeof window !== "undefined") {
     window.__ptBack = sel ? () => { tutup(); return true; } : null;
@@ -73,16 +182,42 @@
       <section>
         <h2 class="pt-h2">Angka Kebun</h2>
         <div class="pt-metrics" style="margin-top:12px">
-          <div class="pt-metric">
+          <div class="pt-metric link" on:click={() => { f = "all"; fKab = ""; }} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && (f = "all")}>
             <div class="lbl ok"><span class="material-symbols-outlined">forest</span>Total Kebun</div>
-            <div><div class="big">{list.length}</div><div class="sub ok">Terdaftar</div></div>
+            <div><div class="big">{list.length}</div><div class="sub ok">Terdaftar · ketuk untuk reset</div></div>
+          </div>
+          <div class="pt-metric link" on:click={() => { f = f === "urgent" ? "all" : "urgent"; document.getElementById("kebun-list")?.scrollIntoView({ behavior: "smooth" }); }} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && (f = "urgent")}>
+            <div class="lbl bad"><span class="material-symbols-outlined">warning</span>Perlu Perhatian</div>
+            <div><div class="big bad">{nAktif}</div><div class="sub">Ada laporan aktif · ketuk untuk filter</div></div>
           </div>
           <div class="pt-metric">
-            <div class="lbl bad"><span class="material-symbols-outlined">warning</span>Perlu Perhatian</div>
-            <div><div class="big bad">{nAktif}</div><div class="sub">Ada laporan aktif</div></div>
+            <div class="lbl ok"><span class="material-symbols-outlined">agriculture</span>Luas Dikelola</div>
+            <div><div class="big">{fmtRibu(totDikelola)}</div><div class="sub ok">Ha · {list.length} kebun</div></div>
+          </div>
+          <div class="pt-metric">
+            <div class="lbl"><span class="material-symbols-outlined" style="color:#74586a">map</span><span>Total Areal</span></div>
+            <div><div class="big">{fmtRibu(totAreal)}</div><div class="sub">Ha sitaan Satgas PKH</div></div>
           </div>
         </div>
+        {#if Object.keys(perKab).length > 1}
+          <div class="pt-card" style="margin-top:12px">
+            <div class="pt-top"><span class="pt-badge b-ok"><span class="material-symbols-outlined" style="font-size:18px">location_on</span>Sebaran Kabupaten</span><span class="pt-count">ketuk untuk filter</span></div>
+            <div class="kab-list">
+              {#each Object.entries(perKab).sort((a, b) => b[1] - a[1]) as [kab, n]}
+                <button class="kab-row" class:on={fKab === kab} on:click={() => { fKab = fKab === kab ? "" : kab; document.getElementById("kebun-list")?.scrollIntoView({ behavior: "smooth" }); }}>
+                  <span>{kab}</span><b>{n} kebun<span class="material-symbols-outlined">chevron_right</span></b>
+                </button>
+              {/each}
+            </div>
+          </div>
+        {/if}
       </section>
+
+      {#if fKab}
+        <button class="kab-active" on:click={() => (fKab = "")}>
+          <span class="material-symbols-outlined">filter_alt</span>Filter: {fKab}<span class="material-symbols-outlined">close</span>
+        </button>
+      {/if}
 
       <section>
         <h2 class="pt-h2"><label for="kebun-q">Cari Kebun</label></h2>
@@ -99,7 +234,7 @@
 
       {#if offline}<div class="notice">Offline — contoh ditampilkan. Atur API di Setting.</div>{/if}
 
-      <section>
+      <section id="kebun-list">
         <div class="pt-top"><h2 class="pt-h2">Daftar Kebun</h2><span class="pt-count">Menampilkan {shown.length} kebun</span></div>
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
           {#each shown as e}
@@ -113,7 +248,7 @@
                 {/if}
                 <span class="pt-region">{e.terakhir || "—"}</span>
               </div>
-              <div><h3 style="font-size:17px">{e.name}</h3><p>{e.total} laporan · {e.open} terbuka · {e.proses} diproses · {e.selesai} selesai</p></div>
+              <div><h3 style="font-size:17px">{e.name}</h3><p>{e.total} laporan · {e.open} terbuka · {e.proses} diproses · {e.selesai} selesai{#if e.kabupaten} · {e.kabupaten}{/if}{#if e.luas_dikelola} · {fmtHa(e.luas_dikelola)} dikelola{/if}</p></div>
               <div class="foot"><span>Buka Summary</span><span class="material-symbols-outlined">arrow_forward</span></div>
             </div>
           {:else}
@@ -131,11 +266,68 @@
       <section class="pt-greet" id="kebun-detail">
         <button class="back-link" on:click={tutup}><span class="material-symbols-outlined">arrow_back</span>Semua Kebun</button>
         <h1 style="margin-top:8px">{sel.name}</h1>
-        <p>{sel.total} laporan terkait · terakhir {sel.terakhir || "—"}</p>
+        <p>{sel.total} laporan terkait · terakhir {sel.terakhir || "—"}{#if info?.kabupaten} · {info.kabupaten}{/if}{#if info?.distrik} · {info.distrik}{/if}</p>
       </section>
 
       <section>
-        <h2 class="pt-h2">Summary</h2>
+        <div class="pt-top"><h2 class="pt-h2">Informasi Kebun</h2>{#if loadingInfo}<span class="pt-count">Memuat…</span>{/if}</div>
+        <div class="pt-card" style="margin-top:12px">
+          <div class="pt-top"><span class="pt-badge b-ok"><span class="material-symbols-outlined" style="font-size:18px">forest</span>Master Kebun</span>{#if info?.pt}<span class="pt-region">{info.pt}</span>{/if}</div>
+
+          <div class="hero-duo">
+            <div class="hero"><span class="hero-lbl">Total Areal</span><span class="hero-val">{fmtShort(info?.total_areal)} <small>Ha</small></span></div>
+            <div class="hero green"><span class="hero-lbl">Luas Dikelola</span><span class="hero-val">{fmtShort(info?.luas_dikelola)} <small>Ha</small></span></div>
+          </div>
+
+          {#if arealSegs.length > 0}
+            <p class="bar-title">Komposisi Areal</p>
+            <div class="stackbar">
+              {#each arealSegs as [label, v, color]}
+                <div class="seg" style="flex:{v};background:{color}" title="{label}: {fmtHa(v)}"></div>
+              {/each}
+            </div>
+            <div class="legend">
+              {#each arealSegs as [label, v, color]}
+                <span class="leg"><i style="background:{color}"></i>{label} · <b>{v && arealTot ? Math.round((v / arealTot) * 100) : 0}%</b></span>
+              {/each}
+            </div>
+          {/if}
+
+          {#if tanamSegs.length > 0}
+            <p class="bar-title">Komposisi Areal Tanam</p>
+            <div class="stackbar slim">
+              {#each tanamSegs as [label, v, color]}
+                <div class="seg" style="flex:{v};background:{color}" title="{label}: {fmtHa(v)}"></div>
+              {/each}
+            </div>
+            <div class="legend">
+              {#each tanamSegs as [label, v, color]}
+                <span class="leg"><i style="background:{color}"></i>{label} · <b>{v && tanamTot ? Math.round((v / tanamTot) * 100) : 0}%</b></span>
+              {/each}
+            </div>
+          {/if}
+
+          <div class="kv-list">
+            <div class="kv"><span>Sumber · Sukarela</span><b>{fmtHa(info?.sukarela)}</b></div>
+            <div class="kv"><span>Sumber · Sepihak</span><b>{fmtHa(info?.sepihak)}</b></div>
+            {#each infoNonZero.filter((r) => !["sukarela", "sepihak", "total_areal", "luas_dikelola"].includes(r.key)) as r}
+              <div class="kv"><span>{r.label}</span><b>{fmtHa(r.v)}</b></div>
+            {/each}
+            {#if showZero}
+              {#each infoZero.filter((r) => !["sukarela", "sepihak", "total_areal", "luas_dikelola"].includes(r.key)) as r}
+                <div class="kv zero"><span>{r.label}</span><b>0 Ha</b></div>
+              {/each}
+            {/if}
+          </div>
+          {#if infoZero.length > 0}
+            <button class="btn-more" on:click={() => (showZero = !showZero)}>{showZero ? "Sembunyikan data nol" : `Tampilkan ${infoZero.length} data nol`}</button>
+          {/if}
+          {#if info?.keterangan}<p class="info-ket">{info.keterangan}</p>{/if}
+        </div>
+      </section>
+
+      <section>
+        <h2 class="pt-h2">Dashboard Kebun</h2>
         <div class="pt-metrics" style="margin-top:12px">
           <div class="pt-metric">
             <div class="lbl bad"><span class="material-symbols-outlined">error</span>Terbuka</div>
@@ -161,7 +353,7 @@
         <div class="pt-card" style="margin-top:12px">
           <div class="pt-top"><span class="pt-badge b-ok"><span class="material-symbols-outlined" style="font-size:18px">auto_awesome</span>Ringkasan Kebun</span></div>
           {#if aiSummary?.summary}
-            <div><p style="white-space:pre-line">{aiSummary.summary}</p></div>
+            <div class="md-body">{@html md(aiSummary.summary)}</div>
           {:else}
             <div><p>Belum ada summary tersimpan untuk kebun ini.</p></div>
           {/if}
@@ -172,53 +364,61 @@
 
       <section>
         <div class="pt-top"><h2 class="pt-h2">Log Laporan Terkait</h2><span class="pt-count">{logs.length} laporan</span></div>
-        {#if loadingLogs}<div class="pt-card"><p>Memuat…</p></div>{/if}
-        <div class="timeline" style="margin-top:12px">
-          {#each logs.slice(0, logLimit) as c, i}
+        {#if loadingLogs}<div class="pt-card" style="margin-top:12px"><p>Memuat…</p></div>{/if}
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+          {#each logs.slice(0, logLimit) as c}
             {@const [bc, ic, lb] = badge(c.status)}
             {@const komen = c.komentar || []}
-            <div class="tl-item" on:click={() => (openId = openId === c.id ? null : c.id)} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && (openId = openId === c.id ? null : c.id)}>
-              <div class="tl-ava">{(c.pencatat || "L").trim().charAt(0).toUpperCase()}</div>
-              <div class="tl-body">
-                <div class="tl-head">
-                  <span class="tl-name">{c.pencatat || "Pelapor"}</span>
-                  <span class="tl-time">#{c.id} · {c.tanggal || ""}</span>
-                </div>
-                <p class="tl-text">{c.permasalahan}</p>
-                <div class="tl-meta">
-                  <span class="pt-badge {bc}" style="font-size:11px"><span class="material-symbols-outlined" style="font-size:15px">{ic}</span>{lb}</span>
-                  {#if komen.length}<span class="tl-chip"><span class="material-symbols-outlined">forum</span>{komen.length} tanggapan</span>{/if}
-                  {#if (c.dokumen_urls?.length || 0) + (c.links?.length || 0) > 0}<span class="tl-chip"><span class="material-symbols-outlined">attach_file</span>{(c.dokumen_urls?.length || 0) + (c.links?.length || 0)}</span>{/if}
-                </div>
-                {#if openId === c.id}
-                  <div class="tl-open">
-                    {#if c.kondisi}<p><b>Kondisi:</b> {c.kondisi}</p>{/if}
-                    {#if c.dampak}<p><b>Dampak:</b> {c.dampak}</p>{/if}
-                    {#if c.rtl}<p><b>RTL:</b> {c.rtl}</p>{/if}
-                    {#if c.file_url || c.file_src}<a href={https(c.file_url || c.file_src)} target="_blank" rel="noreferrer"><img src={https(c.file_url || c.file_src)} alt="foto" class="tl-img" loading="lazy" /></a>{/if}
-                    {#each komen.slice(-3) as k}
-                      <div class="chat">
-                        <div class="chat-ava">{(k.user || "?").trim().charAt(0).toUpperCase()}</div>
-                        <div class="chat-bubble">
-                          <span class="chat-name">{k.user || "Pengguna"} <span>· {k.created_at || ""}</span></span>
-                          <p>{k.isi}</p>
-                          {#if k.file_url}<p><a href={k.file_url} target="_blank" rel="noreferrer">📷 Foto</a></p>{/if}
-                          {#each k.links || [] as u}<p><a href={u} target="_blank" rel="noreferrer">🔗 Tautan</a></p>{/each}
-                        </div>
-                      </div>
-                    {/each}
-                    {#if komen.length > 3}<p class="tl-more">+ {komen.length - 3} tanggapan lain — buka di Laporan</p>{/if}
-                    <button type="button" class="btn-open" on:click|stopPropagation={() => goLap(c.id)}>Ubah / Tambah Info di Laporan</button>
-                  </div>
-                {:else}
-                  {#if komen.length}
-                    <div class="tl-last"><span class="material-symbols-outlined">reply</span><span><b>{komen[komen.length - 1].user || "Pengguna"}:</b> {komen[komen.length - 1].isi.slice(0, 90)}{komen[komen.length - 1].isi.length > 90 ? "…" : ""}</span></div>
-                  {/if}
-                {/if}
+            {@const attN = (c.dokumen_urls?.length || 0) + (c.links?.length || 0)}
+            <div class="pt-card" on:click={() => (openId = openId === c.id ? null : c.id)} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && (openId = openId === c.id ? null : c.id)}>
+              <div class="pt-top">
+                <span class="pt-badge {bc}"><span class="material-symbols-outlined" style="font-size:18px">{ic}</span>{lb}</span>
+                <span class="pt-count">#{c.id} · {c.tanggal || "—"}</span>
               </div>
+              <div>
+                <h3 style="font-size:16px">{c.permasalahan}</h3>
+                <p>Oleh {c.pencatat || "Pelapor"}{#if komen.length} · {komen.length} tanggapan{/if}{#if attN} · {attN} lampiran{/if}</p>
+              </div>
+              {#if openId === c.id}
+                <div class="lap-detail" style="margin-top:4px">
+                  {#if c.kondisi}
+                    <div class="lap-row"><span class="material-symbols-outlined">info</span><div><span class="lap-cap">Kondisi lapangan</span><p>{c.kondisi}</p></div></div>
+                  {/if}
+                  {#if c.dampak}
+                    <div class="lap-row"><span class="material-symbols-outlined warn">warning</span><div><span class="lap-cap">Dampak</span><p>{c.dampak}</p></div></div>
+                  {/if}
+                  {#if c.penyebab}
+                    <div class="lap-row"><span class="material-symbols-outlined">help</span><div><span class="lap-cap">Penyebab</span><p>{c.penyebab}</p></div></div>
+                  {/if}
+                  {#if c.rtl}
+                    <div class="lap-rtl"><span class="material-symbols-outlined">task_alt</span><div><span class="lap-cap">Tindak lanjut</span><p>{c.rtl}</p></div></div>
+                  {/if}
+                  {#if c.file_url || c.file_src}<a href={https(c.file_url || c.file_src)} target="_blank" rel="noreferrer"><img src={https(c.file_url || c.file_src)} alt="foto" class="tl-img" loading="lazy" /></a>{/if}
+                  {#each komen.slice(-3) as k}
+                    <div class="chat">
+                      <div class="chat-ava">{(k.user || "?").trim().charAt(0).toUpperCase()}</div>
+                      <div class="chat-bubble">
+                        <span class="chat-name">{k.user || "Pengguna"} <span>· {k.created_at || ""}</span></span>
+                        <p>{k.isi}</p>
+                        {#if k.file_url}<p><a href={k.file_url} target="_blank" rel="noreferrer">📷 Foto</a></p>{/if}
+                        {#each k.links || [] as u}<p><a href={u} target="_blank" rel="noreferrer">🔗 Tautan</a></p>{/each}
+                      </div>
+                    </div>
+                  {/each}
+                  {#if komen.length > 3}<p class="tl-more">+ {komen.length - 3} tanggapan lain — buka di Laporan</p>{/if}
+                </div>
+                <div class="foot" on:click|stopPropagation={() => goLap(c.id)} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && goLap(c.id)}><span>Ubah / Tambah Info di Laporan</span><span class="material-symbols-outlined">arrow_forward</span></div>
+              {:else}
+                <div class="foot"><span>{komen.length ? "Lihat tanggapan" : "Lihat detail"}</span><span class="material-symbols-outlined">expand_more</span></div>
+              {/if}
             </div>
           {:else}
-            {#if !loadingLogs}<div class="pt-card"><p>Belum ada laporan untuk kebun ini.</p></div>{/if}
+            {#if !loadingLogs}
+              <div class="pt-card">
+                <div class="pt-top"><span class="pt-badge b-ok"><span class="material-symbols-outlined" style="font-size:18px">description</span>Log Laporan</span></div>
+                <div><p>Belum ada laporan untuk kebun ini.</p></div>
+              </div>
+            {/if}
           {/each}
         </div>
         {#if logs.length > logLimit}
@@ -256,6 +456,15 @@
   .tl-last span { margin: 0; }
   .tl-open { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed #e9e2e7; padding-top: 8px; }
   .tl-open p { margin: 0 !important; font-size: 13px !important; color: #140f13; }
+  /* detail laporan ala kartu — tanpa label bertitik dua */
+  .lap-detail { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed #e9e2e7; padding-top: 10px; }
+  .lap-row { display: flex; gap: 10px; align-items: flex-start; background: #f4f0f3; border-radius: 12px; padding: 10px 12px; }
+  .lap-row .material-symbols-outlined { font-size: 20px; color: #326740; flex: none; margin-top: 1px; }
+  .lap-row .material-symbols-outlined.warn { color: #e0a100; }
+  .lap-cap { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; font-weight: 800; color: #74586a; margin-bottom: 2px; }
+  .lap-row p, .lap-rtl p { margin: 0 !important; font-size: 13.5px !important; color: #140f13; }
+  .lap-rtl { display: flex; gap: 10px; align-items: flex-start; background: #eef7f0; border: 1px solid #badec4; border-radius: 12px; padding: 10px 12px; }
+  .lap-rtl .material-symbols-outlined { font-size: 20px; color: #21452b; flex: none; margin-top: 1px; }
   .tl-open a { color: #326740; font-weight: 700; }
   .tl-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; }
   .tl-more { font-size: 12px !important; color: #74586a !important; }
@@ -267,4 +476,53 @@
   .chat-name { font-size: 11.5px; font-weight: 700; color: #21452b; }
   .chat-name span { font-weight: 400; color: #74586a; }
   .btn-more { width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid #d3c5ce; background: #fff; font-weight: 700; font-size: 14px; color: #21452b; cursor: pointer; margin-top: 2px; }
+  /* info kebun */
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .info-cell { background: #f4f0f3; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .info-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #74586a; font-weight: 700; }
+  .info-val { font-size: 14px; font-weight: 800; color: #21452b; }
+  .info-ket { margin: 10px 0 0 !important; font-size: 13px !important; color: #74586a !important; font-style: italic; }
+  /* hero + komposisi areal */
+  .hero-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .hero { background: linear-gradient(135deg, #140f13, #3a2b33); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+  .hero.green { background: linear-gradient(135deg, #21452b, #428a55); }
+  .hero-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: rgba(255,255,255,.75); }
+  .hero-val { font-size: 23px; font-weight: 800; color: #fff; }
+  .hero-val small { font-size: 12px; font-weight: 600; opacity: .8; }
+  .bar-title { margin: 14px 0 6px !important; font-size: 11px !important; text-transform: uppercase; letter-spacing: .05em; color: #74586a !important; font-weight: 700; }
+  .stackbar { display: flex; height: 16px; border-radius: 99px; overflow: hidden; background: #f4f0f3; gap: 2px; }
+  .stackbar.slim { height: 10px; }
+  .stackbar .seg { min-width: 3px; }
+  .stackbar .seg:first-child { border-radius: 99px 0 0 99px; }
+  .stackbar .seg:last-child { border-radius: 0 99px 99px 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; }
+  .leg { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #74586a; }
+  .leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .leg b { color: #140f13; }
+  .kv-list { display: flex; flex-direction: column; margin-top: 14px; border-top: 1px solid #e9e2e7; }
+  .kv { display: flex; justify-content: space-between; align-items: center; padding: 9px 2px; border-bottom: 1px solid #f4f0f3; font-size: 13.5px; }
+  .kv span { color: #74586a; }
+  .kv b { color: #140f13; }
+  .kv.zero { opacity: .45; }
+  /* sebaran kabupaten */
+  .kab-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .kab-row { display: flex; justify-content: space-between; align-items: center; background: #f4f0f3; border: 1px solid transparent; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; cursor: pointer; width: 100%; font-family: inherit; color: #140f13; }
+  .kab-row b { color: #21452b; display: inline-flex; align-items: center; gap: 2px; }
+  .kab-row b .material-symbols-outlined { font-size: 18px; }
+  .kab-row.on { background: #eef7f0; border-color: #428a55; }
+  .kab-active { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; min-height: 46px; border-radius: 14px; border: 1px solid #428a55; background: #eef7f0; color: #21452b; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .kab-active .material-symbols-outlined { font-size: 19px; }
+  .pt-metric.link { cursor: pointer; }
+  .pt-metric.link:active { transform: scale(.98); }
+  /* markdown ringkasan AI — :global agar berlaku di dalam {@html} */
+  :global(.md-body) { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #140f13; }
+  :global(.md-body .md-h) { margin: 6px 0 0; color: #21452b; font-size: 15px; }
+  :global(.md-body .md-p) { margin: 0; font-size: 14px; line-height: 1.55; }
+  :global(.md-body .md-list) { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  /* markdown ringkasan AI — tabel jadi kartu list agar muat di HP */
+  :global(.md-cards) { display: flex; flex-direction: column; gap: 8px; }
+  :global(.md-card) { background: #f8f5f7; border: 1px solid #e9e2e7; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  :global(.md-cell) { display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; line-height: 1.5; }
+  :global(.md-cell + .md-cell) { border-top: 1px dashed #e9e2e7; padding-top: 8px; }
+  :global(.md-cap) { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; font-weight: 800; color: #74586a; margin-bottom: 2px; }
 </style>

@@ -12,10 +12,13 @@ import { mount } from "svelte";
 Framework7.use(Framework7Svelte);
 
 // Safe-area: WebView di bawah status bar (tidak bentrok kamera/notch)
-if (Capacitor.isNativePlatform()) {
-  StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-  StatusBar.setBackgroundColor({ color: "#0c180f" }).catch(() => {});
-  StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
-}
+// Hanya di native DAN bila plugin tersedia — di web/baru-sync selalu dilewati.
+try {
+  if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("StatusBar")) {
+    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: "#0c180f" }).catch(() => {});
+    StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+  }
+} catch { /* abaikan: plugin belum terdaftar di native project */ }
 
 mount(App, { target: document.getElementById("app") });

@@ -36,8 +36,12 @@ class MasalahController extends Controller
             ->get()->keyBy('id');
 
         $out = [];
+        $kebuns = \App\Models\Kebun::with(['hasPt', 'hasDistrik'])->orderBy('kebun_nama')
+            ->when(allowedKebunIds(), fn ($q, $ids) => $q->whereIn('kebun_id', $ids))
+            ->get()->keyBy('kebun_id');
         foreach (kebunOptions() as $id => $label) {
             $a = $agg->get($id);
+            $k = $kebuns->get($id);
             $out[] = [
                 'id' => $id,
                 'name' => $label,
@@ -46,6 +50,12 @@ class MasalahController extends Controller
                 'proses' => (int) ($a->proses ?? 0),
                 'selesai' => (int) ($a->selesai ?? 0),
                 'terakhir' => $a->terakhir ?? null,
+                'pt' => $k?->hasPt?->pt_nama,
+                'distrik' => $k?->hasDistrik?->distrik_nama,
+                'kabupaten' => $k?->kebun_kabupaten,
+                'luas_dikelola' => $k?->kebun_luas_dikelola,
+                'total_areal' => $k?->kebun_total_areal,
+                'keterangan' => $k?->kebun_keterangan,
             ];
         }
 

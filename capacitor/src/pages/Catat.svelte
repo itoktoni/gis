@@ -285,7 +285,7 @@
           <textarea id="ct-sebab" class="f-input" rows="2" bind:value={form.masalah_penyebab}></textarea>
         </div>
         <div>
-          <label class="f-label" for="ct-rtl">Corrective Action / RTL</label>
+          <label class="f-label" for="ct-rtl">Action</label>
           <textarea id="ct-rtl" class="f-input" rows="2" bind:value={form.masalah_rtl} placeholder="cth: pihak KSK akan mengusulkan kenaikan harga panen Rp 250/kg dari 160"></textarea>
         </div>
       </div>

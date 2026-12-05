@@ -30,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Laporan masalah / Catat (port portabel web masalah/create)
     Route::get('/masalah/kebun-options', [\App\Http\Controllers\Api\MasalahController::class, 'kebunOptions']);
     Route::get('/kebun/summary', [\App\Http\Controllers\Api\MasalahController::class, 'kebunSummary']);
+    Route::get('/kebun/{id}', [\App\Http\Controllers\Api\KebunController::class, 'show'])->whereNumber('id');
     Route::get('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'showSummary']);
     Route::post('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'storeSummary']);
     Route::get('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'index']);

@@ -208,7 +208,7 @@
                   <textarea class="f-input" rows="2" bind:value={edit.penyebab} placeholder="Penyebab..."></textarea>
                 </div>
                 <div class="sheet-group">
-                  <div class="sheet-title"><span class="material-symbols-outlined">task_alt</span>RTL / Solusi</div>
+                  <div class="sheet-title"><span class="material-symbols-outlined">task_alt</span>Action / Solusi</div>
                   <textarea class="f-input" rows="2" bind:value={edit.rtl} placeholder="Corrective action..."></textarea>
                 </div>
                 <div class="sheet-group">
@@ -224,13 +224,23 @@
               <div><h3 style="font-size:17px">{c.permasalahan}</h3><p>{c.kebun || ""}{c.pencatat ? " · " + c.pencatat : ""}</p></div>
             {/if}
             {#if openId === c.id && editId !== c.id}
-              <div class="detail" on:click|stopPropagation={() => {}}>
-                <p><b>Kebun:</b> {c.kebun || "—"}</p>
-                <p><b>Tanggal:</b> {c.tanggal || "—"}</p>
-                {#if c.kondisi}<p><b>Kondisi:</b> {c.kondisi}</p>{/if}
-                {#if c.dampak}<p><b>Dampak:</b> {c.dampak}</p>{/if}
-                {#if c.penyebab}<p><b>Penyebab:</b> {c.penyebab}</p>{/if}
-                {#if c.rtl}<p><b>RTL:</b> {c.rtl}</p>{/if}
+              <div class="detail lap-detail" on:click|stopPropagation={() => {}}>
+                <div class="lap-meta">
+                  <span class="lap-meta-item"><span class="material-symbols-outlined">forest</span>{c.kebun || "—"}</span>
+                  <span class="lap-meta-item"><span class="material-symbols-outlined">event</span>{c.tanggal || "—"}</span>
+                </div>
+                {#if c.kondisi}
+                  <div class="lap-row"><span class="material-symbols-outlined">info</span><div><span class="lap-cap">Kondisi lapangan</span><p>{c.kondisi}</p></div></div>
+                {/if}
+                {#if c.dampak}
+                  <div class="lap-row"><span class="material-symbols-outlined warn">warning</span><div><span class="lap-cap">Dampak</span><p>{c.dampak}</p></div></div>
+                {/if}
+                {#if c.penyebab}
+                  <div class="lap-row"><span class="material-symbols-outlined">help</span><div><span class="lap-cap">Penyebab</span><p>{c.penyebab}</p></div></div>
+                {/if}
+                {#if c.rtl}
+                  <div class="lap-rtl"><span class="material-symbols-outlined">task_alt</span><div><span class="lap-cap">Tindak lanjut</span><p>{c.rtl}</p></div></div>
+                {/if}
                 {#if foto(c)}
                   <p><b>Foto:</b></p>
                   <a href={https(c.file_url) || foto(c)} target="_blank" rel="noreferrer"><img src={foto(c)} alt="foto laporan" class="detail-img" loading="lazy" on:error={() => { imgErr(c); rows = rows; }} /></a>
@@ -287,15 +297,16 @@
                     </div>
                   </div>
                 {/if}
-                <div class="act-row">
-                  {#if isOwner(c)}
-                    <button type="button" class="btn-act" on:click={() => { editId = c.id; tambahId = null; }}><span class="material-symbols-outlined">edit</span>Ubah</button>
-                  {/if}
-                  <button type="button" class="btn-act primary" on:click={() => { tambahId = tambahId === c.id ? null : c.id; editId = null; tIsi = ""; tLink = ""; tFoto = null; tFotoPrev = ""; }}><span class="material-symbols-outlined">add_comment</span>Tambah info</button>
+                <div class="kelola" on:click|stopPropagation={() => {}}>
+                  <p class="kelola-title">Kelola Laporan</p>
+                  <div class="kelola-row">
+                    {#if isOwner(c)}
+                      <button type="button" class="btn-kelola k-hapus" on:click|stopPropagation={() => hapusLaporan(c)} aria-label="Hapus laporan ini"><span class="material-symbols-outlined">delete</span></button>
+                      <button type="button" class="btn-kelola k-ubah" on:click={() => { editId = c.id; tambahId = null; }}><span class="material-symbols-outlined">edit</span>Ubah</button>
+                    {/if}
+                    <button type="button" class="btn-kelola k-tambah" on:click={() => { tambahId = tambahId === c.id ? null : c.id; editId = null; tIsi = ""; tLink = ""; tFoto = null; tFotoPrev = ""; }}><span class="material-symbols-outlined">add_comment</span>Info</button>
+                  </div>
                 </div>
-                {#if isOwner(c)}
-                  <button type="button" class="btn-del" on:click|stopPropagation={() => hapusLaporan(c)}><span class="material-symbols-outlined">delete</span>Hapus laporan ini</button>
-                {/if}
                 {#if !isOwner(c)}<p class="f-hint">Laporan milik {c.pencatat || "pencatat lain"} — Anda hanya bisa tambah info.</p>{/if}
               </div>
             {/if}
@@ -313,6 +324,17 @@
   .detail { background: #f4f0f3; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
   .detail p { margin: 0 !important; font-size: 13.5px !important; }
   .detail a { color: #326740; font-weight: 700; }
+  /* detail laporan ala kartu — tanpa label bertitik dua */
+  .lap-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lap-meta-item { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; color: #21452b; background: #fff; border: 1px solid #e9e2e7; border-radius: 99px; padding: 5px 11px; }
+  .lap-meta-item .material-symbols-outlined { font-size: 16px; color: #326740; }
+  .lap-row { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1px solid #e9e2e7; border-radius: 12px; padding: 10px 12px; }
+  .lap-row .material-symbols-outlined { font-size: 20px; color: #326740; flex: none; margin-top: 1px; }
+  .lap-row .material-symbols-outlined.warn { color: #e0a100; }
+  .lap-cap { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; font-weight: 800; color: #74586a; margin-bottom: 2px; }
+  .lap-row p, .lap-rtl p { margin: 0 !important; font-size: 13.5px !important; color: #140f13; }
+  .lap-rtl { display: flex; gap: 10px; align-items: flex-start; background: #eef7f0; border: 1px solid #badec4; border-radius: 12px; padding: 10px 12px; }
+  .lap-rtl .material-symbols-outlined { font-size: 20px; color: #21452b; flex: none; margin-top: 1px; }
   .detail-img { width: 100%; border-radius: 10px; max-height: 260px; object-fit: cover; }
   .st-alone { background: #eef7f0; border-radius: 10px; padding: 8px 10px; }
   .st-alone .f-label { margin: 0 0 4px; }
@@ -321,6 +343,22 @@
   .btn-act { min-height: 46px; border-radius: 12px; border: 1px solid #d3c5ce; background: #fff; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; color: #140f13; }
   .btn-act .material-symbols-outlined { font-size: 19px; }
   .btn-act.primary { background: #428a55; border-color: #428a55; color: #fff; }
+  /* blok kelola laporan — terpisah dengan warna per aksi */
+  .kelola { margin-top: 10px; background: #fff; border: 1px solid #e9e2e7; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .kelola-title { margin: 0 !important; font-size: 11px !important; text-transform: uppercase; letter-spacing: .05em; color: #74586a !important; font-weight: 800; }
+  .kelola-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kelola-row { display: flex; gap: 8px; }
+  .kelola-row .k-tambah { flex: 1; }
+  .kelola-row .k-ubah { flex: 1; }
+  .kelola-row .k-hapus { flex: none; width: 52px; min-height: 48px; padding: 0; }
+  .btn-kelola { min-height: 48px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; border: none; font-family: inherit; }
+  .btn-kelola .material-symbols-outlined { font-size: 19px; }
+  .btn-kelola.k-ubah { background: #fdf3e3; color: #9a6200; border: 1px solid #f0d9a8; }
+  .btn-kelola.k-ubah:active { background: #fbeed3; }
+  .btn-kelola.k-tambah { background: #21452b; color: #fff; }
+  .btn-kelola.k-tambah:active { background: #183420; }
+  .btn-kelola.k-hapus { background: #faebec; color: #a22a36; border: 1px dashed #e5a3ab; min-height: 44px; font-size: 13.5px; }
+  .btn-kelola.k-hapus:active { background: #f6dde0; }
   .btn-cam-sm, .btn-gal-sm { min-height: 46px; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
   .btn-cam-sm .material-symbols-outlined, .btn-gal-sm .material-symbols-outlined { font-size: 19px; }
   .btn-cam-sm { background: #428a55; color: #fff; border: none; }

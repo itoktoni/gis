@@ -39,8 +39,7 @@ class KebunSummaryService
         if ($total === 0) {
             $text = 'Belum ada permasalahan tercatat untuk '.$kebun->kebun_nama.'.';
         } else {
-            $lines = $masalah->take(50)->map(fn (Masalah $m) => '- '.$m->masalah_tanggal?->format('d/m/Y').': '.$m->masalah_permasalahan.' ['.$m->masalah_status.']'.($m->masalah_rtl ? ' RTL: '.$m->masalah_rtl : ''))->implode("\n");
-            $text = $this->aiSummarize($kebun->kebun_nama, $total, $open, $proses, $selesai, $lines, $pdfText, $links, $lampiranFile, $lampiranTeks);
+            $text = $this->aiSummarize($kebun->kebun_id, $kebun->kebun_nama, $masalah, $total, $open, $proses, $selesai, $pdfText, $links, $lampiranFile, $lampiranTeks);
         }
 
         return KebunSummary::create([
@@ -86,16 +85,17 @@ class KebunSummaryService
         return mb_substr($out, 0, self::MAX_PDF_CHARS);
     }
 
-    private function aiSummarize(string $nama, int $total, int $open, int $proses, int $selesai, string $lines, string $pdfText, array $links = [], int $lampiranFile = 0, int $lampiranTeks = 0): string
+    private function aiSummarize(int $kebunId, string $nama, $masalah, int $total, int $open, int $proses, int $selesai, string $pdfText, array $links = [], int $lampiranFile = 0, int $lampiranTeks = 0): string
     {
         $scanNote = '';
         if ($lampiranFile > $lampiranTeks) {
             $scanNote = ' Catatan: ada '.($lampiranFile - $lampiranTeks).' lampiran hasil scan/foto yang tidak bisa dibaca teksnya — sebutkan sebagai rujukan manual bila relevan.';
         }
+        $lines = $masalah->take(50)->map(fn (Masalah $m) => '- '.$m->masalah_tanggal?->format('d/m/Y').': '.$m->masalah_permasalahan.' ['.$m->masalah_status.']'.($m->masalah_rtl ? ' RTL: '.$m->masalah_rtl : ''))->implode("\n");
         $prompt = 'Buatkan ringkasan eksekutif berbahasa Indonesia untuk kebun '.$nama.'.'
-            .' Statistik: total '.$total.' laporan ('.$open.' terbuka, '.$proses.' diproses, '.$selesai.' selesai).'
-            .' Lampiran file: '.$lampiranFile.' ('.$lampiranTeks.' berisi teks terbaca).'
-            .' Sebutkan pola berulang, kasus paling mendesak, dan rekomendasi RTL.'.$scanNote
+            .' JANGAN sertakan bagian Statistik laporan, Lampiran, dan Pola berulang — langsung ke Kasus paling mendesak dan Rekomendasi RTL yang actionable.'
+            .' Tulis Rekomendasi RTL sebagai daftar bernomor (bukan tabel), tiap item berisi tindakan + PIC/output + prioritas (P1/P2/P3).'
+            .' Sebutkan kasus paling mendesak dan rekomendasi RTL.'.$scanNote
             ."\nRiwayat laporan (terbaru dulu):\n".$lines;
         if ($pdfText !== '') {
             $prompt .= "\n\nIsi lampiran pendukung (kutipan, jadikan bagian analisis bila relevan):\n".$pdfText;
@@ -106,10 +106,7 @@ class KebunSummaryService
 
         $apiKey = (string) config('services.openai.api_key', '');
         if ($apiKey === '') {
-            $top = explode("\n", $lines);
-            $top = implode('; ', array_slice($top, 0, 3));
-
-            return 'Ringkasan '.$nama.': total '.$total.' laporan ('.$open.' terbuka, '.$proses.' diproses, '.$selesai.' selesai). Sorotan: '.$top.'. (Isi OPENAI_API_KEY untuk ringkasan AI penuh.)';
+            return $this->localSummary($nama, $masalah, $total, $open, $proses, $selesai, $links, $lampiranFile);
         }
 
         try {
@@ -117,7 +114,13 @@ class KebunSummaryService
             if (! str_ends_with($baseUrl, '/chat/completions')) {
                 $baseUrl .= (str_ends_with($baseUrl, '/v1') ? '' : '/v1').'/chat/completions';
             }
-            $res = Http::timeout(90)->withToken($apiKey)->acceptJson()->post($baseUrl, [
+            // OpenCode Go mewajibkan x-opencode-session untuk request model teks:
+            // pakai ID stabil per kebun agar routing + prompt caching optimal.
+            $res = Http::timeout(90)->withToken($apiKey)->acceptJson()
+                ->withHeaders([
+                    'x-opencode-session' => 'kebun-summary-'.$kebunId,
+                    'User-Agent' => 'kalteng2-kebun-summary/1.0',
+                ])->post($baseUrl, [
                 'model' => (string) config('services.openai.model', 'gpt-4o-mini'),
                 'temperature' => 0.3,
                 'messages' => [
@@ -125,11 +128,53 @@ class KebunSummaryService
                     ['role' => 'user', 'content' => $prompt],
                 ],
             ]);
+            if ($res->failed()) {
+                $err = $res->json('error.message') ?? $res->json('message') ?? mb_substr($res->body(), 0, 300);
+
+                return 'AI gagal (HTTP '.$res->status().'): '.$err;
+            }
             $text = trim((string) $res->json('choices.0.message.content', ''));
 
-            return $text !== '' ? $text : 'AI mengembalikan jawaban kosong.';
+            return $text !== '' ? $text : 'AI mengembalikan jawaban kosong (HTTP '.$res->status().').';
         } catch (\Throwable $e) {
             return 'Gagal memanggil AI: '.$e->getMessage();
         }
+    }
+
+    /**
+     * Ringkasan lokal tanpa AI: terstruktur per status, selalu tersedia
+     * walau OPENAI_API_KEY belum diisi.
+     */
+    private function localSummary(string $nama, $masalah, int $total, int $open, int $proses, int $selesai, array $links = [], int $lampiranFile = 0): string
+    {
+        $label = ['open' => 'Terbuka', 'proses' => 'Diproses', 'selesai' => 'Selesai'];
+        $out = 'Ringkasan '.$nama.': total '.$total.' laporan ('.$open.' terbuka, '.$proses.' diproses, '.$selesai.' selesai).';
+
+        $aktif = $masalah->whereIn('masalah_status', ['open', 'proses'])->take(10);
+        if ($aktif->isNotEmpty()) {
+            $out .= "\n\nPerlu perhatian (".$aktif->count().($total > 10 ? ' terbaru' : '').'):';
+            foreach ($aktif as $m) {
+                $out .= "\n- [".($label[$m->masalah_status] ?? $m->masalah_status).'] '
+                    .$m->masalah_tanggal?->format('d/m/Y').': '.$m->masalah_permasalahan
+                    .($m->masalah_rtl ? ' → '.$m->masalah_rtl : '');
+            }
+        }
+
+        $done = $masalah->where('masalah_status', 'selesai');
+        if ($done->isNotEmpty()) {
+            $last = $done->first();
+            $out .= "\n\nSudah selesai (".$done->count().'), terakhir '.$last->masalah_tanggal?->format('d/m/Y').': '.$last->masalah_permasalahan.'.';
+        }
+
+        $bits = [];
+        if ($lampiranFile > 0) $bits[] = $lampiranFile.' lampiran file';
+        if (! empty($links)) $bits[] = count($links).' tautan dokumen';
+        if (! empty($bits)) $out .= "\n\nDokumen pendukung: ".implode(', ', $bits).'.';
+
+        if (($open + $proses) > 0) {
+            $out .= "\n\nRekomendasi: prioritaskan ".($open + $proses).' laporan aktif di atas, mulai dari status Terbuka yang belum ada tindak lanjut.';
+        }
+
+        return $out;
     }
 }
