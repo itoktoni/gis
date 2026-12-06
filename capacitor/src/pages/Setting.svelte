@@ -31,6 +31,21 @@
     busyPw = false;
   }
   function logout() { cfg.token = ""; apiConfig.set(cfg); me = null; }
+  const APP_VERSION_CODE = 3;
+  let updMsg = "", busyUpd = false;
+  async function cekUpdate() {
+    busyUpd = true; updMsg = "Mengecek update…";
+    try {
+      const v = await apiFetch("/app/version");
+      if ((v.version_code ?? 0) > APP_VERSION_CODE && v.apk_url) {
+        updMsg = "Versi baru " + (v.version_name || v.version_code) + " tersedia, mengunduh…";
+        window.open(v.apk_url, "_system");
+      } else {
+        updMsg = "✓ Sudah versi terbaru (" + (v.version_name || APP_VERSION_CODE) + ").";
+      }
+    } catch { updMsg = "Gagal mengecek update."; }
+    busyUpd = false;
+  }
   onMount(() => loadMe(true));
 </script>
 
@@ -62,6 +77,15 @@
         <div class="pt-search" style="margin-top:8px"><span class="material-symbols-outlined">key</span><input type="password" bind:value={nw} placeholder="Password baru (min 8)" autocomplete="new-password" /></div>
         <div class="pt-search" style="margin-top:8px"><span class="material-symbols-outlined">key</span><input type="password" bind:value={nw2} placeholder="Ulangi password baru" autocomplete="new-password" /></div>
         <button class="btn-save" on:click={gantiPassword} disabled={busyPw}>{busyPw ? "Menyimpan…" : "Simpan Password"}</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="pt-h2">Update Aplikasi</h2>
+      <div class="pt-card" style="margin-top:12px">
+        <p class="pt-count" style="margin:0 0 8px">Versi terpasang: 1.2.0 (3). Klik tombol untuk cek & unduh APK terbaru tanpa Playstore.</p>
+        <button class="btn-save" on:click={cekUpdate} disabled={busyUpd}>{busyUpd ? "Mengecek…" : "⬇ Cek & Download Update"}</button>
+        {#if updMsg}<p class="pt-count" style="margin:8px 0 0">{updMsg}</p>{/if}
       </div>
     </section>
 

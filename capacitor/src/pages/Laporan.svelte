@@ -2,8 +2,70 @@
   import { Page } from "framework7-svelte";
   import { onMount, onDestroy } from "svelte";
   import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
-  import { apiFetch, laporanFilter, laporanOpen, currentUserId } from "../js/api.js";
+  import { apiFetch, hostFix, laporanFilter, laporanOpen, currentUserId } from "../js/api.js";
   let rows = [], q = "", f = "all", offline = false, openId = null, msg = "";
+  let sharingId = null;
+  function teksLaporan(c) {
+    const L = [];
+    L.push("*Laporan Kebun* #" + c.id);
+    if (c.kebun) L.push("Kebun: " + c.kebun);
+    if (c.tanggal) L.push("Tanggal: " + c.tanggal);
+    L.push("");
+    L.push(c.permasalahan || "-");
+    if (c.kondisi) L.push("Kondisi: " + c.kondisi);
+    if (c.dampak) L.push("Dampak: " + c.dampak);
+    if (c.penyebab) L.push("Penyebab: " + c.penyebab);
+    if (c.rtl) L.push("Tindak lanjut: " + c.rtl);
+    return L.join("\n");
+  }
+  function sumberFoto(c) {
+    // Kumpulkan semua kandidat URL foto, coba satu per satu.
+    const out = [];
+    const push = (u) => { if (u && !out.includes(u)) out.push(u); };
+    push(c.file_url); push(c.file_src);
+    (c.dokumen_urls || []).forEach(push);
+    (c.dokumen_srcs || []).forEach(push);
+    // Samakan host dengan API (lihat hostFix) — URL dari APP_URL belum tentu dikenal HP.
+    return out.map((u) => https(hostFix(u)));
+  }
+  async function bagikan(c) {
+    sharingId = c.id; msg = "";
+    const text = teksLaporan(c);
+    try {
+      // Coba share file + teks (gambar ikut terkirim). Fallback: teks via wa.me.
+      let files = [], fotoOk = false, fotoErr = "";
+      for (const src of sumberFoto(c)) {
+        try {
+          const r = await fetch(src);
+          if (!r.ok) { fotoErr = "HTTP " + r.status; continue; }
+          const b = await r.blob();
+          if (b && b.size > 0) {
+            const ext = (b.type || "").includes("png") ? "png" : "jpg";
+            files = [new File([b], "laporan-" + c.id + "." + ext, { type: b.type || "image/jpeg" })];
+            fotoOk = true;
+            break;
+          } else { fotoErr = "file kosong"; }
+        } catch (e) { fotoErr = "jaringan/sertifikat"; }
+      }
+      if (files.length && navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ title: "Laporan #" + c.id, text, files });
+      } else if (navigator.share && !files.length && !sumberFoto(c).length) {
+        await navigator.share({ title: "Laporan #" + c.id, text });
+      } else if (!files.length) {
+        window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+        msg = sumberFoto(c).length
+          ? "Foto gagal diunduh (" + fotoErr + ") — hanya teks yang dibuka di WhatsApp."
+          : "Laporan ini tidak punya foto — hanya teks yang dibuka di WhatsApp.";
+      } else {
+        window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+        msg = "Perangkat tidak mendukung kirim gambar — hanya teks yang dibuka di WhatsApp.";
+      }
+      if (fotoOk && !msg) msg = "✓ Teks + foto dibagikan.";
+    } catch (e) {
+      if (e && e.name !== "AbortError") msg = "Gagal membagikan.";
+    }
+    sharingId = null;
+  }
   let myId = null, editId = null, edit = {}, tambahId = null;
   let tIsi = "", tLink = "", tFoto = null, tFotoPrev = "", tFotoInput = null;
   let imgFail = {};
@@ -306,6 +368,7 @@
                     {/if}
                     <button type="button" class="btn-kelola k-tambah" on:click={() => { tambahId = tambahId === c.id ? null : c.id; editId = null; tIsi = ""; tLink = ""; tFoto = null; tFotoPrev = ""; }}><span class="material-symbols-outlined">add_comment</span>Info</button>
                   </div>
+                  <button type="button" class="btn-wa" on:click|stopPropagation={() => bagikan(c)} disabled={sharingId === c.id}><span class="material-symbols-outlined">share</span>{sharingId === c.id ? "Menyiapkan…" : "Bagikan ke WhatsApp"}</button>
                 </div>
                 {#if !isOwner(c)}<p class="f-hint">Laporan milik {c.pencatat || "pencatat lain"} — Anda hanya bisa tambah info.</p>{/if}
               </div>
@@ -359,6 +422,10 @@
   .btn-kelola.k-tambah:active { background: #183420; }
   .btn-kelola.k-hapus { background: #faebec; color: #a22a36; border: 1px dashed #e5a3ab; min-height: 44px; font-size: 13.5px; }
   .btn-kelola.k-hapus:active { background: #f6dde0; }
+  .btn-wa { width: 100%; margin-top: 8px; min-height: 48px; border: none; border-radius: 12px; background: #25D366; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+  .btn-wa:active { background: #1eb856; }
+  .btn-wa:disabled { opacity: .6; }
+  .btn-wa .material-symbols-outlined { font-size: 19px; }
   .btn-cam-sm, .btn-gal-sm { min-height: 46px; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
   .btn-cam-sm .material-symbols-outlined, .btn-gal-sm .material-symbols-outlined { font-size: 19px; }
   .btn-cam-sm { background: #428a55; color: #fff; border: none; }

@@ -83,6 +83,16 @@
 
             <x-slot:mobile>
                 <x-table-mobile-select :model="$model" :total="$data"/>
+                <div class="px-3 pt-3">
+                    <label class="text-[10px] uppercase tracking-wide text-on-surface-variant">Urutkan</label>
+                    <select id="mobileSort" class="mt-1 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface" onchange="mobileSort(this.value)">
+                        <option value="">Default (terbaru)</option>
+                        @foreach ($model::$sortColumns as $column)
+                        <option value="{{ $column }}:desc" @selected($currentSort === $column.':desc')>{{ formatLabel($column) }} (terbaru ↓)</option>
+                        <option value="{{ $column }}:asc" @selected($currentSort === $column.':asc')>{{ formatLabel($column) }} (terlama ↑)</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="p-3 space-y-3" id="mBody">
                     @foreach($data as $table)
                     <div class="border border-outline-variant rounded-xl p-4 bg-surface-container-lowest shadow-sm" data-id="{{ $table->field_primary }}">
@@ -117,6 +127,19 @@
     <input type="hidden" class="module" value="{{ Str::beforeLast(request()->route()->uri(), '/') }}">
     <script src="/js/table.js"></script>
     <script>initTable('{{ $sortField }}', '{{ $sortDir }}');</script>
+    <script>
+        function mobileSort(value) {
+            if (!value) {
+                window.currentSortField = '';
+                window.currentSortDir = 'asc';
+            } else {
+                var parts = value.split(':');
+                window.currentSortField = parts[0];
+                window.currentSortDir = parts[1] === 'desc' ? 'desc' : 'asc';
+            }
+            window.buildUrl();
+        }
+    </script>
 
     {{-- PhotoSwipe lightbox — sama seperti halaman check-in report --}}
     <link rel="stylesheet" href="{{ asset('vendor/photoswipe/photoswipe.css') }}">

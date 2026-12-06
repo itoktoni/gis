@@ -17,7 +17,9 @@ class DistrikSeeder extends Seeder
         ];
 
         foreach ($rows as $row) {
-            Distrik::updateOrCreate(['distrik_nama' => $row['distrik_nama']], $row);
+            // Kunci pakai distrik_kode: distrik riil (D01–D05) mungkin sudah ada
+            // dari MasterRegIxSeeder; jangan sampai menimpa / bentrok unique.
+            Distrik::firstOrCreate(['distrik_kode' => $row['distrik_kode']], $row);
         }
 
         // Petakan kebun dummy ke distrik

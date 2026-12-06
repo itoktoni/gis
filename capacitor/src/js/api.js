@@ -24,6 +24,26 @@ export function apiUrl(path) {
   return base + (path.startsWith("/") ? path : "/" + path);
 }
 
+/**
+ * Samakan host URL file (foto/dokumen) dengan host API di Setting.
+ * file_url dibangun dari APP_URL server (mis. kalteng2.test) yang belum tentu
+ * dikenal HP — sedangkan base API (IP/tunnel) sudah terbukti bisa dijangkau.
+ */
+export function hostFix(u) {
+  try {
+    const img = new URL(u);
+    const base = new URL(apiUrl("/"));
+    if (img.host !== base.host || img.protocol !== base.protocol) {
+      img.protocol = base.protocol;
+      img.host = base.host;
+      return img.toString();
+    }
+    return u;
+  } catch {
+    return u;
+  }
+}
+
 export async function apiFetch(path, opts = {}) {
   let cfg;
   apiConfig.subscribe((v) => (cfg = v))();

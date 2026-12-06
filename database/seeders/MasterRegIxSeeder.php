@@ -16,17 +16,32 @@ class MasterRegIxSeeder extends Seeder
         }
         $distrikIds = Distrik::pluck('distrik_id', 'distrik_kode');
 
+        $kebunByKey = [];
+        foreach (Kebun::get(['kebun_id', 'kebun_nama']) as $kebun) {
+            $kebunByKey[$this->kebunKey($kebun->kebun_nama)] ??= $kebun;
+        }
+
         foreach ($this->kebuns() as $row) {
-            Kebun::updateOrCreate(
-                ['kebun_nama' => $row['nama']],
-                [
-                    'kebun_id_distrik' => $distrikIds[$row['distrik']] ?? null,
-                    'kebun_kabupaten' => $row['kab'],
-                    'kebun_kelola' => $row['kelola'],
-                    'kebun_luas_ha' => $row['luas'],
-                    'kebun_status' => 'aktif',
-                ]
-            );
+            // Data kebun existing memakai prefix "eks ". Petakan lewat nama
+            // ternormalisasi supaya tidak membuat duplikat "PT ..." baru.
+            $kebun = $kebunByKey[$this->kebunKey($row['nama'])] ?? null;
+
+            if (! $kebun) {
+                $kebun = Kebun::create([
+                    'kebun_nama' => str_starts_with(mb_strtolower($row['nama']), 'eks ')
+                        ? $row['nama']
+                        : 'eks '.$row['nama'],
+                ]);
+                $kebunByKey[$this->kebunKey($row['nama'])] = $kebun;
+            }
+
+            $kebun->update([
+                'kebun_id_distrik' => $distrikIds[$row['distrik']] ?? null,
+                'kebun_kabupaten' => $row['kab'],
+                'kebun_kelola' => $row['kelola'],
+                'kebun_luas_ha' => $row['luas'],
+                'kebun_status' => 'aktif',
+            ]);
         }
 
         $n = 0;
@@ -41,6 +56,24 @@ class MasterRegIxSeeder extends Seeder
                 ]
             );
         }
+    }
+
+    /**
+     * Kunci pencocokan nama kebun: buang prefix "eks ", isi kurung, dan
+     * bedakan Tahap 7. "PT Ahmad Saleh Perkasa A/B" dianggap satu kebun.
+     */
+    private function kebunKey(string $nama): string
+    {
+        $nama = mb_strtolower(trim($nama));
+        $tahap = preg_match('/\b(?:thp|tahap)\s*7\b/i', $nama) ? '7' : '3';
+        $nama = preg_replace('/^(eks|ex\.?)\s+/u', '', $nama);
+        $nama = trim((string) preg_replace('/\s*\(.*?\)\s*/u', ' ', $nama));
+        if (str_contains($nama, 'ahmad saleh perkasa')) {
+            $nama = preg_replace('/\s+[ab]$/u', '', $nama) ?? $nama;
+        }
+        $nama = preg_replace('/\s+/u', ' ', $nama);
+
+        return $nama.'|'.$tahap;
     }
 
     private function jenis(string $nama): string
