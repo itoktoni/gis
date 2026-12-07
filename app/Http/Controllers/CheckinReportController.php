@@ -190,6 +190,7 @@ class CheckinReportController extends Controller
         $kop = \App\Services\ReportKopService::make('REPORT ABSEN', $request->only([
             'from', 'to', 'user_id', 'status', 'jenis',
         ]));
+        $kop['filterTitle'] = trim(($kop['filterTitle'] ?? '').' • Target '.config('absensi.daily_target', 3).'x/hari kerja (Sabtu/Minggu tidak dihitung)', ' •');
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOptions([
                 'isRemoteEnabled' => true,
@@ -264,10 +265,10 @@ class CheckinReportController extends Controller
         return response()->streamDownload(function () use ($request) {
             echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">';
             echo '<head><meta charset="UTF-8"></head><body>';
-            echo '<h3>SUMMARY ABSEN</h3>';
+            echo '<h3>SUMMARY ABSEN (Target '.(int) config('absensi.daily_target', 3).'x/hari kerja, Sabtu/Minggu tidak dihitung)</h3>';
             echo '<table border="1"><thead><tr>'
                 .'<th>No.</th><th>Karyawan</th><th>Total Check-In</th><th>Checkin</th><th>Kunjungan</th><th>Valid</th>'
-                .'<th>Di Luar Jangkauan</th><th>Palsu</th><th>Hari Hadir</th><th>% Valid</th>'
+                .'<th>Di Luar Jangkauan</th><th>Palsu</th><th>Hari Hadir</th><th>Hari Penuh</th><th>% Valid</th>'
                 .'</tr></thead><tbody>';
             $no = 0;
             foreach ($this->buildSummary($request) as $row) {
@@ -281,6 +282,7 @@ class CheckinReportController extends Controller
                     .'<td>'.$row['invalid'].'</td>'
                     .'<td>'.$row['fake'].'</td>'
                     .'<td>'.$row['hari_hadir'].'</td>'
+                    .'<td>'.($row['hari_penuh'] ?? '-').'</td>'
                     .'<td>'.$row['persen_valid'].'</td></tr>';
             }
             echo '</tbody></table><br><h3>DETAIL ABSEN</h3>';
@@ -383,8 +385,18 @@ class CheckinReportController extends Controller
             $fake = (clone $q)->where('status', 'fake')->count();
             $nCheckin = (clone $q)->whereNull('kunjungan_id')->count();
             $nKunjungan = (clone $q)->whereNotNull('kunjungan_id')->count();
-            $hariHadir = (clone $q)->where('status', 'valid')
-                ->distinct()->count(\Illuminate\Support\Facades\DB::raw('DATE(created_at)'));
+            // Rincian valid per hari: cap maksimal target/hari agar 5x sehari
+            // tidak menutupi hari lain yang bolong. Sabtu/Minggu dikecualikan.
+            $target = max(1, (int) config('absensi.daily_target', 3));
+            $perHari = (clone $q)->where('status', 'valid')
+                ->selectRaw('DATE(created_at) as d, COUNT(*) as c')
+                ->groupBy(\Illuminate\Support\Facades\DB::raw('DATE(created_at)'))
+                ->pluck('c', 'd')
+                ->reject(fn ($c, $d) => \Carbon\Carbon::parse($d)->isWeekend());
+            $hariHadir = $perHari->count();
+            $capped = $perHari->sum(fn ($c) => min((int) $c, $target));
+            $hariPenuh = $perHari->filter(fn ($c) => (int) $c >= $target)->count();
+            $expected = $hariHadir * $target;
             $out[] = [
                 'user_id' => $user->id,
                 'nama' => $user->name,
@@ -396,7 +408,10 @@ class CheckinReportController extends Controller
                 'invalid' => $invalid,
                 'fake' => $fake,
                 'hari_hadir' => $hariHadir,
-                'persen_valid' => $total > 0 ? round($valid / $total * 100, 1) : 0,
+                'target' => $target,
+                'expected' => $expected,
+                'hari_penuh' => $hariPenuh,
+                'persen_valid' => $expected > 0 ? round($capped / $expected * 100, 1) : 0,
             ];
         }
 

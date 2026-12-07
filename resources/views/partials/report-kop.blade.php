@@ -24,14 +24,14 @@
     <div style="border-bottom:3px double #111;margin-top:4px;"></div>
 </div>
 @else
-<table style="position:relative;width:100%;border-collapse:collapse;margin-bottom:6px;">
+<table style="position:relative;width:100%;border-collapse:collapse;margin-bottom:6px;border:none;">
     <tr>
-        <td style="width:150px;vertical-align:middle;text-align:left;">
+        <td style="width:150px;vertical-align:middle;text-align:left;border:none;">
             @if($leftUrl)
             <img src="{{ $leftUrl }}" alt="Logo" style="height:110px;max-width:140px;object-fit:contain;">
             @endif
         </td>
-        <td style="vertical-align:middle;text-align:right;">
+        <td style="vertical-align:middle;text-align:right;border:none;">
             @if($headerUrl)
             <img src="{{ $headerUrl }}" alt="Kop" style="height:110px;max-width:100%;object-fit:contain;">
             @else

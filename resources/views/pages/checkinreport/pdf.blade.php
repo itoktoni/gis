@@ -10,6 +10,7 @@
         table.data { border-collapse: collapse; width: 100%; }
         table.data th, table.data td { border: 1px solid #999; padding: 3px 5px; text-align: left; }
         table.data th { background: #eee; font-weight: bold; }
+        table.data td.n, table.data th.n { text-align: center; }
         table.data img.foto { width: 60px; }
     </style>
 </head>
@@ -18,23 +19,23 @@
 
     <h4>Summary per Karyawan</h4>
     <table class="data">
-        <thead><tr><th>No</th><th>Karyawan</th><th>Total</th><th>Checkin</th><th>Kunjungan</th><th>Valid</th><th>Luar Jangkauan</th><th>Palsu</th><th>Hari Hadir</th><th>% Valid</th></tr></thead>
+        <thead><tr><th class="n">No</th><th>Karyawan</th><th class="n">Total</th><th class="n">Checkin</th><th class="n">Kunjungan</th><th class="n">Valid</th><th class="n">Luar Jangkauan</th><th class="n">Palsu</th><th class="n">Hari Hadir</th><th class="n">Hari Penuh</th><th class="n">% Valid</th></tr></thead>
         <tbody>
             @forelse($summary ?? [] as $i => $row)
-            <tr><td>{{ $i + 1 }}</td><td>{{ $row['nama'] }}</td><td>{{ $row['total'] }}</td><td>{{ $row['checkin'] }}</td><td>{{ $row['kunjungan'] }}</td><td>{{ $row['valid'] }}</td><td>{{ $row['invalid'] }}</td><td>{{ $row['fake'] }}</td><td>{{ $row['hari_hadir'] }}</td><td>{{ $row['persen_valid'] }}%</td></tr>
+            <tr><td class="n">{{ $i + 1 }}</td><td>{{ $row['nama'] }}</td><td class="n">{{ $row['total'] }}</td><td class="n">{{ $row['checkin'] }}</td><td class="n">{{ $row['kunjungan'] }}</td><td class="n">{{ $row['valid'] }}</td><td class="n">{{ $row['invalid'] }}</td><td class="n">{{ $row['fake'] }}</td><td class="n">{{ $row['hari_hadir'] }}</td><td class="n">{{ $row['hari_penuh'] ?? '-' }}</td><td class="n">{{ $row['persen_valid'] }}%</td></tr>
             @empty
-            <tr><td colspan="10" style="text-align:center">Tidak ada data.</td></tr>
+            <tr><td colspan="11" style="text-align:center">Tidak ada data.</td></tr>
             @endforelse
         </tbody>
     </table>
 
     <h4>Detail Check-In</h4>
     <table class="data">
-        <thead><tr><th>No</th><th>Foto</th><th>Tanggal</th><th>Karyawan</th><th>Jenis</th><th>Titik</th><th>Kebun</th><th>Status</th><th>Selisih</th><th>Alamat</th><th>Keterangan</th></tr></thead>
+        <thead><tr><th class="n">No</th><th class="n">Foto</th><th class="n">Tanggal</th><th>Karyawan</th><th class="n">Jenis</th><th>Titik</th><th>Kebun</th><th class="n">Status</th><th class="n">Selisih</th><th>Alamat</th><th>Keterangan</th></tr></thead>
         <tbody>
             @forelse($data as $i => $table)
             @php $fotoSrc = ($fotos ?? [])[$table->getKey()] ?? null; @endphp
-            <tr><td>{{ $i + 1 }}</td><td>@if($fotoSrc)<img class="foto" src="{{ $fotoSrc }}" />@else - @endif</td><td>{{ $table->created_at?->format('Y-m-d H:i') }}</td><td>{{ $table->hasUser?->name }}</td><td>{{ $table->kunjungan_id ? 'Kunjungan' : 'Checkin' }}</td><td>{{ $table->hasKunjungan?->kunjungan_nama ?? '-' }}</td><td>{{ $table->kebun_nama ?? '-' }}</td><td>{{ $table->status }}</td><td>{{ formatJarak($table->selisih_radius_m, true) }}</td><td>{{ $table->address }}</td><td>{{ $table->checkin_keterangan ?? '-' }}</td></tr>
+            <tr><td class="n">{{ $i + 1 }}</td><td class="n">@if($fotoSrc)<img class="foto" src="{{ $fotoSrc }}" />@else - @endif</td><td class="n">{{ $table->created_at?->format('Y-m-d H:i') }}</td><td>{{ $table->hasUser?->name }}</td><td class="n">{{ $table->kunjungan_id ? 'Kunjungan' : 'Checkin' }}</td><td>{{ $table->hasKunjungan?->kunjungan_nama ?? '-' }}</td><td>{{ $table->kebun_nama ?? '-' }}</td><td class="n">{{ $table->status }}</td><td class="n">{{ formatJarak($table->selisih_radius_m, true) }}</td><td>{{ $table->address }}</td><td>{{ $table->checkin_keterangan ?? '-' }}</td></tr>
             @empty
             <tr><td colspan="11" style="text-align:center">Tidak ada data.</td></tr>
             @endforelse

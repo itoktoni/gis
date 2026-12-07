@@ -31,6 +31,17 @@ return [
     'min_interval_hours' => env('ABSEN_MIN_INTERVAL_HOURS', 3),
 
     /*
+    |--------------------------------------------------------------------------
+    | Target check-in VALID per hari per karyawan
+    |--------------------------------------------------------------------------
+    | Dipakai report absen: expected = hari_hadir x target, persen dihitung
+    | dari valid yang di-cap per hari (maks target/hari) agar rajin 5x sehari
+    | tidak menutupi hari lain yang bolong. Ubah via .env: ABSEN_DAILY_TARGET.
+    | Default mengikuti REMINDER_MAX_PER_DAY.
+    */
+    'daily_target' => env('ABSEN_DAILY_TARGET', env('REMINDER_MAX_PER_DAY', 3)),
+
+    /*
     /*
     |--------------------------------------------------------------------------
     | Pengingat check-in (notifikasi lokal Android)
