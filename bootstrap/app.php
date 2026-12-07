@@ -37,6 +37,14 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // API harus SELALU JSON — jangan pernah redirect HTML ke /login.
+        // Tanpa ini, token kedaluwarsa/invalid membuat Retrofit/Gson menerima
+        // HTML halaman login lalu crash: "Use JsonReader.setLenient(true)".
+        $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+        });
         $exceptions->render(function (ValidationException $e, Request $request) {
             if ($request->expectsJson()) {
                 return response()->json([

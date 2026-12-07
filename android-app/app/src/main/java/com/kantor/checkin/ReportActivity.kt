@@ -36,13 +36,7 @@ class ReportActivity : AppCompatActivity() {
             if (it.endsWith("/")) it else "$it/"
         }
 
-    private fun api(): ApiService {
-        val log = HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC)
-        val client = OkHttpClient.Builder().addInterceptor(log).build()
-        return Retrofit.Builder().baseUrl(serverUrl()).client(client)
-            .addConverterFactory(GsonConverterFactory.create(Gson())).build()
-            .create(ApiService::class.java)
-    }
+    private fun api(): ApiService = ApiClient.create(serverUrl())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

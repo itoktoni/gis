@@ -120,15 +120,8 @@ class VisitActivity : AppCompatActivity() {
                 // Daftar titik dimuat DULUAN tanpa menunggu GPS (GPS sering lama di dalam
                 // ruangan).
                 val api = MainActivity().let {
-                    val log = okhttp3.logging.HttpLoggingInterceptor().setLevel(okhttp3.logging.HttpLoggingInterceptor.Level.BASIC)
-                    val client = okhttp3.OkHttpClient.Builder()
-                        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                        .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-                        .addInterceptor(log).build()
                     val base = getSharedPreferences("cfg", MODE_PRIVATE).getString("base_url", MainActivity.DEFAULT_URL)!!.trim().let { if (it.endsWith("/")) it else "$it/" }
-                    retrofit2.Retrofit.Builder().baseUrl(base).client(client)
-                        .addConverterFactory(retrofit2.converter.gson.GsonConverterFactory.create(com.google.gson.Gson())).build()
-                        .create(ApiService::class.java)
+                    ApiClient.create(base)
                 }
                 val res = api.visitPoints("Bearer ${token()}", null)
                 visits = res

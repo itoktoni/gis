@@ -45,10 +45,7 @@ class SettingActivity : AppCompatActivity() {
                 try {
                     val base = (p.getString("base_url", MainActivity.DEFAULT_URL) ?: MainActivity.DEFAULT_URL)
                         .trim().let { if (it.endsWith("/")) it else "$it/" }
-                    val api = retrofit2.Retrofit.Builder().baseUrl(base)
-                        .client(okhttp3.OkHttpClient.Builder().build())
-                        .addConverterFactory(retrofit2.converter.gson.GsonConverterFactory.create())
-                        .build().create(ApiService::class.java)
+                    val api = ApiClient.create(base)
                     val cfg = api.reminderConfig("Bearer $token")
                     val iv = ReminderScheduler.effectiveInterval(p, cfg.interval_hours)
                     val times = ReminderScheduler.computeTimes(cfg.start, cfg.end, iv, maxOf(cfg.max_per_day, 96))

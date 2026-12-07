@@ -51,12 +51,7 @@ object SyncHelper {
         return out.sortedBy { it.ts }
     }
 
-    private fun api(base: String): ApiService {
-        val b = base.trim().let { if (it.endsWith("/")) it else "$it/" }
-        return Retrofit.Builder().baseUrl(b)
-            .client(okhttp3.OkHttpClient.Builder().build())
-            .addConverterFactory(GsonConverterFactory.create(com.google.gson.Gson()))
-            .build().create(ApiService::class.java)
+    private fun api(base: String): ApiService = ApiClient.create(base)
     }
 
     /** Kirim semua antrean. Return Pair(berhasil, gagal). */
