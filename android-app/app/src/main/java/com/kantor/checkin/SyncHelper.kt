@@ -52,7 +52,6 @@ object SyncHelper {
     }
 
     private fun api(base: String): ApiService = ApiClient.create(base)
-    }
 
     /** Kirim semua antrean. Return Pair(berhasil, gagal). */
     suspend fun syncAll(ctx: Context, token: String, base: String): Pair<Int, Int> =

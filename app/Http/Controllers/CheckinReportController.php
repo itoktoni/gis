@@ -181,7 +181,12 @@ class CheckinReportController extends Controller
             'from', 'to', 'user_id', 'status', 'jenis',
         ]));
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView(
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOptions([
+                'isRemoteEnabled' => true,
+                'isHtml5ParserEnabled' => true,
+                'chroot' => [public_path(), storage_path('app/public')],
+                'tempDir' => storage_path('app/dompdf-tmp'),
+            ])->loadView(
             'pages.checkinreport.pdf',
             array_merge(['data' => $data, 'summary' => $summary], $kop, \App\Services\ReportKopService::pdfImages())
         )->setPaper('A4', 'landscape');
