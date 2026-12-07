@@ -168,14 +168,24 @@ class CheckinReportController extends Controller
     public function getExportPdf(GeneralRequest $request)
     {
         set_time_limit(0);
+        @ini_set('memory_limit', '512M');
+        // Foto dimatikan default (DomPDF OOM di limit 128MB bila ratusan base64).
+        // Aktifkan via ?with_photos=1, dibatasi 50 baris + thumbnail kecil.
+        $withPhotos = $request->boolean('with_photos');
+        $limit = $withPhotos ? 50 : 200;
         if ($request->filled('from') || $request->filled('to')) {
-            $data = $this->filteredQuery($request)->orderBy('created_at')->get();
+            $data = $this->filteredQuery($request)->orderBy('created_at')->limit(500)->get();
         } else {
             // Tanpa filter tanggal: 200 terbaru agar PDF tidak kosong
             // bila data terakhir di luar bulan berjalan.
-            $data = $this->filteredQuery($request)->latest('created_at')->limit(200)->get();
+            $data = $this->filteredQuery($request)->latest('created_at')->limit($limit)->get();
+        }
+        if ($withPhotos && $data->count() > 50) {
+            $data = $data->take(50);
         }
         $summary = $this->buildSummary($request);
+
+        $fotos = $withPhotos ? $this->buildPdfThumbs($data) : [];
 
         $kop = \App\Services\ReportKopService::make('REPORT ABSEN', $request->only([
             'from', 'to', 'user_id', 'status', 'jenis',
@@ -183,15 +193,67 @@ class CheckinReportController extends Controller
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOptions([
                 'isRemoteEnabled' => true,
-                'isHtml5ParserEnabled' => true,
+                'isHtml5ParserEnabled' => false,
+                'isPhpEnabled' => false,
+                'dpi' => 96,
                 'chroot' => [public_path(), storage_path('app/public')],
                 'tempDir' => storage_path('app/dompdf-tmp'),
             ])->loadView(
             'pages.checkinreport.pdf',
-            array_merge(['data' => $data, 'summary' => $summary], $kop, \App\Services\ReportKopService::pdfImages())
+            array_merge(['data' => $data, 'summary' => $summary, 'fotos' => $fotos], $kop, \App\Services\ReportKopService::pdfImages())
         )->setPaper('A4', 'landscape');
 
         return $pdf->stream('report-absen-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    /** Thumbnail JPEG kecil (≤120px, q60) sebagai data-URI agar hemat memori DomPDF. */
+    private function buildPdfThumbs($data): array
+    {
+        if (! extension_loaded('gd')) {
+            return [];
+        }
+        $out = [];
+        foreach ($data as $row) {
+            if (empty($row->photo_path)) {
+                continue;
+            }
+            $file = storage_path('app/public/'.$row->photo_path);
+            if (! is_file($file)) {
+                continue;
+            }
+            try {
+                $raw = @file_get_contents($file);
+                if (! $raw) {
+                    continue;
+                }
+                $src = @imagecreatefromstring($raw);
+                unset($raw);
+                if (! $src) {
+                    continue;
+                }
+                $w = imagesx($src);
+                $h = imagesy($src);
+                $max = 120;
+                $scale = min(1, $max / max(1, max($w, $h)));
+                $nw = max(1, (int) round($w * $scale));
+                $nh = max(1, (int) round($h * $scale));
+                $dst = imagecreatetruecolor($nw, $nh);
+                imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                imagedestroy($src);
+                ob_start();
+                imagejpeg($dst, null, 60);
+                $bin = (string) ob_get_clean();
+                imagedestroy($dst);
+                if ($bin !== '') {
+                    $out[$row->getKey()] = 'data:image/jpeg;base64,'.base64_encode($bin);
+                }
+                unset($bin);
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        return $out;
     }
 
     public function getExportExcel(GeneralRequest $request)
