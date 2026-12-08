@@ -2,7 +2,7 @@
   import { Page } from "framework7-svelte";
   import { onMount } from "svelte";
   import { apiFetch } from "../js/api.js";
-  let aktif = 0, total = 0, selesai = 0;
+  let aktif = 0, total = 0, selesai = 0, ptTotal = 0;
   function go(t, filter) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: filter ? { tab: t, filter } : t })); }
   onMount(async () => {
     try {
@@ -11,6 +11,10 @@
       total = l.length;
       aktif = l.filter((x) => x.status !== "selesai").length;
       selesai = l.filter((x) => x.status === "selesai").length;
+    } catch {}
+    try {
+      const p = await apiFetch("/masalah/pt-options");
+      ptTotal = (p?.data ?? []).length;
     } catch {}
   });
 </script>
@@ -36,9 +40,9 @@
     <section>
       <h2 class="pt-h2">Angka Penting Bulan Ini</h2>
       <div class="pt-metrics" style="margin-top:12px">
-        <div class="pt-metric">
-          <div class="lbl ok"><span class="material-symbols-outlined">agriculture</span>Total Panen</div>
-          <div><div class="big">91%</div><div class="sub ok">24.810 Ton terkirim</div></div>
+        <div class="pt-metric link" on:click={() => go("kebun")} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && go("kebun")}>
+          <div class="lbl ok"><span class="material-symbols-outlined">domain</span>Total PT</div>
+          <div><div class="big">{ptTotal}</div><div class="sub ok">PT terdaftar · ketuk</div></div>
         </div>
         <div class="pt-metric link" on:click={() => go("laporan", "urgent")} role="button" tabindex="0" on:keypress={(e) => e.key === "Enter" && go("laporan", "urgent")}>
           <div class="lbl bad"><span class="material-symbols-outlined">gavel</span>Kasus</div>

@@ -6,7 +6,12 @@
   let list = [], q = "", f = "all", fKab = "", offline = false;
   let sel = null, logs = [], loadingLogs = false, openId = null, logLimit = 5;
   let aiSummary = null, aiLoading = false, aiMsg = "";
-  let info = null, loadingInfo = false, showZero = false;
+  let info = null, loadingInfo = false, showZero = false, qOpen = false, qEl = null;
+  function toggleQ() {
+    qOpen = !qOpen;
+    if (qOpen) setTimeout(() => { qEl?.focus(); document.getElementById("kebun-list")?.scrollIntoView({ behavior: "smooth" }); }, 50);
+    else q = "";
+  }
   // Renderer Markdown ringan (heading, bold, list, tabel) untuk ringkasan AI
   function md(src) {
     if (!src) return "";
@@ -200,8 +205,20 @@
 </script>
 
 <Page>
+  <div class="pt-topbar">
   <div class="pt-header">
     <div class="pt-brand"><span class="logo material-symbols-outlined">forest</span><span>PalmTrack BOD</span></div>
+    {#if !sel}
+      <button class="pt-hbtn" on:click={toggleQ} aria-label="Cari kebun"><span class="material-symbols-outlined">search</span></button>
+    {/if}
+  </div>
+  {#if qOpen && !sel}
+    <div class="pt-qwrap">
+      <span class="material-symbols-outlined">search</span>
+      <input bind:this={qEl} type="search" placeholder="Ketik nama kebun..." bind:value={q} />
+      {#if q}<button class="pt-qx" on:click={() => { q = ""; qEl?.focus(); }} aria-label="Hapus">✕</button>{/if}
+    </div>
+  {/if}
   </div>
   <div class="pt-wrap">
     {#if !sel}
@@ -463,6 +480,15 @@
 </Page>
 
 <style>
+  .pt-hbtn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #e9e2e7; background: #fff; color: #21452b; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .pt-hbtn .material-symbols-outlined { font-size: 22px; }
+  .pt-header { display: flex; align-items: center; justify-content: space-between; }
+  .pt-topbar { position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 1px solid #e9e2e7; padding-bottom: 8px; }
+  .pt-topbar .pt-header { position: static; border-bottom: none; padding-bottom: 4px; }
+  .pt-qwrap { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #428a55; border-radius: 14px; padding: 4px 6px 4px 12px; margin: 0 16px; box-shadow: 0 4px 16px rgba(33,69,43,.12); }
+  .pt-qwrap .material-symbols-outlined { color: #428a55; }
+  .pt-qwrap input { flex: 1; border: none; outline: none; min-height: 44px; font-size: 15px; font-family: inherit; background: transparent; color: #140f13; }
+  .pt-qx { width: 36px; height: 36px; border-radius: 50%; border: none; background: #f4f0f3; color: #74586a; cursor: pointer; font-size: 14px; }
   .back-link { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: #326740; font-weight: 700; font-size: 14px; cursor: pointer; padding: 0; }
   .btn-ai { width: 100%; min-height: 52px; border: none; border-radius: 12px; background: #21452b; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
   .btn-ai:disabled { opacity: .6; }
