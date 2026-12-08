@@ -114,6 +114,8 @@
                     @if($model->checkin_keterangan)
                     <dt class="text-on-surface-variant">Keterangan</dt><dd class="col-span-2">{{ $model->checkin_keterangan }}</dd>
                     @endif
+                    <dt class="text-on-surface-variant">Distrik (pilihan HP)</dt><dd class="col-span-2">{{ $model->hasDistrik?->distrik_nama ?? '-' }}</dd>
+                    <dt class="text-on-surface-variant">Kebun (pilihan HP)</dt><dd class="col-span-2 font-medium">{{ $model->hasKebun?->kebun_nama ?? '-' }}</dd>
                     @if($kunjungan)
                     <dt class="text-on-surface-variant">Titik kunjungan</dt><dd class="col-span-2">{{ $kunjungan->kunjungan_nama }} <span class="text-on-surface-variant">(radius {{ $kunjungan->kunjungan_radius_m }} m &middot; {{ $kunjungan->kunjungan_status }})</span></dd>
                     <dt class="text-on-surface-variant">Kebun</dt><dd class="col-span-2 font-medium">{{ $kunjungan->hasKebun?->kebun_nama ?? '-' }}</dd>

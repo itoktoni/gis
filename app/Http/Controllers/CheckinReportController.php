@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Concerns\ControllerTrait;
 use App\Http\Requests\GeneralRequest;
 use App\Models\Checkin;
+use App\Models\Distrik;
 use App\Models\Kunjungan;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -40,6 +41,8 @@ class CheckinReportController extends Controller
                 'checkin' => 'Checkin',
                 'kunjungan' => 'Kunjungan',
             ],
+            'distrikOptions' => Distrik::orderBy('distrik_nama')->pluck('distrik_nama', 'distrik_id')->all(),
+            'kebunOptions' => kebunOptions(),
         ];
 
         return array_merge($default, $data);
@@ -47,7 +50,7 @@ class CheckinReportController extends Controller
 
     protected function baseQuery()
     {
-        $query = $this->model->with(['hasUser', 'hasKunjungan.hasKebun']);
+        $query = $this->model->with(['hasUser', 'hasKunjungan.hasKebun', 'hasDistrik', 'hasKebun']);
 
         $this->scopeOwn($query);
         if (request()->filled('user_id')) {
@@ -55,6 +58,12 @@ class CheckinReportController extends Controller
         }
         if (request()->filled('status')) {
             $query->where('status', request()->input('status'));
+        }
+        if (request()->filled('distrik_id')) {
+            $query->where('checkin_id_distrik', request()->input('distrik_id'));
+        }
+        if (request()->filled('kebun_id')) {
+            $query->where('checkin_id_kebun', request()->input('kebun_id'));
         }
         $this->applyJenisFilter($query);
         if (request()->filled('from')) {
@@ -121,7 +130,7 @@ class CheckinReportController extends Controller
 
     public function getShow(GeneralRequest $request, $id)
     {
-        $checkin = $this->model->with(['hasUser', 'hasKunjungan.hasKebun'])->findOrFail($id);
+        $checkin = $this->model->with(['hasUser', 'hasKunjungan.hasKebun', 'hasDistrik', 'hasKebun'])->findOrFail($id);
         // Pengguna Biasa hanya boleh membuka detail miliknya sendiri.
         if ($this->isOwnOnly() && (int) $checkin->user_id !== (int) auth()->id()) {
             abort(403);
@@ -287,7 +296,7 @@ class CheckinReportController extends Controller
             }
             echo '</tbody></table><br><h3>DETAIL ABSEN</h3>';
             echo '<table border="1"><thead><tr>'
-                .'<th>No.</th><th>Tanggal</th><th>Karyawan</th><th>Jenis</th><th>Titik Kunjungan</th><th>Kebun</th><th>Status</th>'
+                .'<th>No.</th><th>Tanggal</th><th>Karyawan</th><th>Jenis</th><th>Titik Kunjungan</th><th>Distrik</th><th>Kebun</th><th>Status</th>'
                 .'<th>Selisih Radius (m)</th><th>Alamat</th><th>Keterangan</th>'
                 .'</tr></thead><tbody>';
             $no = 0;
@@ -299,7 +308,8 @@ class CheckinReportController extends Controller
                         .'<td>'.e($table->hasUser?->name ?? '-').'</td>'
                         .'<td>'.($table->kunjungan_id ? 'Kunjungan' : 'Checkin').'</td>'
                         .'<td>'.e($table->hasKunjungan?->kunjungan_nama ?? '-').'</td>'
-                        .'<td>'.e($table->kebun_nama ?? '-').'</td>'
+                        .'<td>'.e($table->hasDistrik?->distrik_nama ?? '-').'</td>'
+                        .'<td>'.e($table->hasKebun?->kebun_nama ?? $table->kebun_nama ?? '-').'</td>'
                         .'<td>'.e($table->status).'</td>'
                         .'<td>'.e($table->selisih_radius_m ?? '-').'</td>'
                         .'<td>'.e($table->address ?? '-').'</td>'
@@ -344,7 +354,7 @@ class CheckinReportController extends Controller
 
     private function filteredQuery(GeneralRequest|Request $request)
     {
-        $query = $this->model->with(['hasUser', 'hasKunjungan.hasKebun']);
+        $query = $this->model->with(['hasUser', 'hasKunjungan.hasKebun', 'hasDistrik', 'hasKebun']);
         $this->scopeOwn($query);
         $this->applyJenisFilter($query, $request);
         if ($request->filled('user_id')) {
@@ -352,6 +362,12 @@ class CheckinReportController extends Controller
         }
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
+        }
+        if ($request->filled('distrik_id')) {
+            $query->where('checkin_id_distrik', $request->input('distrik_id'));
+        }
+        if ($request->filled('kebun_id')) {
+            $query->where('checkin_id_kebun', $request->input('kebun_id'));
         }
         if ($request->filled('from')) {
             $query->whereDate('created_at', '>=', $request->input('from'));

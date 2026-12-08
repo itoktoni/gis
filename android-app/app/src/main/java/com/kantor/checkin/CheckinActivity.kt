@@ -67,20 +67,14 @@ class CheckinActivity : AppCompatActivity() {
     private var vpRadius: Int = 0
     private var locDialogShown = false
 
-    // Dropdown opsional: distrik memfilter kebun; kebun bisa dipilih langsung.
+    // Dropdown opsional + searchable: distrik memfilter kebun; boleh kosong.
     private var distrikOpts: List<DistrikOpt> = emptyList()
     private var kebunAll: List<KebunOpt> = emptyList()
-    private var kebunShown: List<KebunOpt> = emptyList()
+    private var selDistrikId: Int? = null
+    private var selKebunId: Int? = null
 
-    private fun selectedDistrikId(): Int? {
-        val pos = findViewById<android.widget.Spinner>(R.id.spDistrik)?.selectedItemPosition ?: 0
-        return if (pos <= 0) null else distrikOpts.getOrNull(pos - 1)?.id
-    }
-
-    private fun selectedKebunId(): Int? {
-        val pos = findViewById<android.widget.Spinner>(R.id.spKebun)?.selectedItemPosition ?: 0
-        return if (pos <= 0) null else kebunShown.getOrNull(pos - 1)?.id
-    }
+    private fun selectedDistrikId(): Int? = selDistrikId
+    private fun selectedKebunId(): Int? = selKebunId
 
     // Metadata GNSS (sinyal RF asli, tidak ikut dipalsukan mock app)
     private var satCount: Int? = null
@@ -164,22 +158,70 @@ class CheckinActivity : AppCompatActivity() {
         loadAreaOptions()
     }
 
-    /** Isi spinner distrik & kebun dari server; semua opsional (posisi 0 = tanpa pilihan). */
+    /** Dropdown searchable (ketik untuk filter, panah untuk buka); kosong = tanpa pilihan. */
     private fun setupAreaSpinners() {
-        val spD = findViewById<android.widget.Spinner>(R.id.spDistrik) ?: return
-        val spK = findViewById<android.widget.Spinner>(R.id.spKebun) ?: return
-        val loading = android.widget.ArrayAdapter(this,
-            android.R.layout.simple_spinner_item, listOf("—")).also {
+        wireSearch(
+            findViewById(R.id.acDistrik),
+            onPick = { name ->
+                selDistrikId = shownDistriks().firstOrNull { it.name == name }?.id
+                    ?: distrikOpts.firstOrNull { it.name == name }?.id
+                if (selKebunId != null && !shownKebuns().any { it.id == selKebunId }) {
+                    selKebunId = null
+                    findViewById<android.widget.AutoCompleteTextView>(R.id.acKebun)?.setText("", false)
+                }
+            },
+            onClear = {
+                selDistrikId = null
+                refreshKebunDrop()
+            }
+        )
+        wireSearch(
+            findViewById<android.widget.AutoCompleteTextView>(R.id.acKebun),
+            onPick = { name ->
+                selKebunId = shownKebuns().firstOrNull { it.name == name }?.id
+                    ?: kebunAll.firstOrNull { it.name == name }?.id
+            },
+            onClear = { selKebunId = null }
+        )
+    }
+
+    /** AutoCompleteTextView: tap tampilkan opsi, ketik untuk mencari, hapus = kosongkan. */
+    private fun wireSearch(
+        ac: android.widget.AutoCompleteTextView?,
+        onPick: (String) -> Unit,
+        onClear: () -> Unit
+    ) {
+        if (ac == null) return
+        ac.threshold = 1
+        ac.setOnClickListener { if (ac.adapter != null) ac.showDropDown() }
+        ac.onItemClickListener = android.widget.AdapterView.OnItemClickListener { _, _, _, _ ->
+            onPick(ac.text.toString())
+        }
+        ac.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { }
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { }
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (s.isNullOrEmpty()) onClear()
+            }
+        })
+    }
+
+    private fun dropAdapter(names: List<String>): android.widget.ArrayAdapter<String> =
+        android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_item, names).also {
             it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        spD.adapter = loading
-        spK.adapter = loading
-        spD.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
-                refreshKebunSpinner()
-            }
-            override fun onNothingSelected(p: android.widget.AdapterView<*>?) { }
-        }
+
+    private fun shownDistriks(): List<DistrikOpt> = distrikOpts
+
+    private fun shownKebuns(): List<KebunOpt> {
+        val did = selDistrikId ?: return kebunAll
+        return kebunAll.filter { it.distrik_id == null || it.distrik_id == did }
+    }
+
+    private fun refreshKebunDrop() {
+        findViewById<android.widget.AutoCompleteTextView>(R.id.acKebun)?.setAdapter(
+            dropAdapter(shownKebuns().map { it.name })
+        )
     }
 
     private fun loadAreaOptions() {
@@ -190,33 +232,15 @@ class CheckinActivity : AppCompatActivity() {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     distrikOpts = d
                     kebunAll = k
-                    val spD = findViewById<android.widget.Spinner>(R.id.spDistrik) ?: return@withContext
-                    spD.adapter = android.widget.ArrayAdapter(this@CheckinActivity,
-                        android.R.layout.simple_spinner_item,
-                        listOf("—") + d.map { it.name }).also {
-                        it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                    }
-                    refreshKebunSpinner()
+                    findViewById<android.widget.AutoCompleteTextView>(R.id.acDistrik)?.setAdapter(
+                        dropAdapter(d.map { it.name })
+                    )
+                    refreshKebunDrop()
                 }
             } catch (_: Exception) {
-                // Dropdown tetap kosong ("—"); check-in jalan tanpa distrik/kebun.
+                // Dropdown tetap kosong; check-in jalan tanpa distrik/kebun.
             }
         }
-    }
-
-    /** Daftar kebun mengikuti distrik terpilih; tanpa distrik = semua kebun. */
-    private fun refreshKebunSpinner() {
-        val spK = findViewById<android.widget.Spinner>(R.id.spKebun) ?: return
-        val prevId = selectedKebunId()
-        val did = selectedDistrikId()
-        kebunShown = if (did == null) kebunAll else kebunAll.filter { it.distrik_id == null || it.distrik_id == did }
-        spK.adapter = android.widget.ArrayAdapter(this,
-            android.R.layout.simple_spinner_item,
-            listOf("—") + kebunShown.map { it.name }).also {
-            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        val keepPos = kebunShown.indexOfFirst { it.id == prevId }.takeIf { it >= 0 }?.plus(1) ?: 0
-        spK.setSelection(keepPos)
     }
 
     override fun onResume() {

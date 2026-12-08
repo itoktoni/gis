@@ -151,7 +151,7 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
 
-        <!-- Distrik (opsional): memfilter daftar kebun di bawah -->
+        <!-- Distrik (opsional, ketik untuk mencari): memfilter daftar kebun di bawah -->
         <TextView
             android:text="Distrik (opsional)"
             android:textSize="12sp" android:textStyle="bold"
@@ -159,11 +159,24 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" />
 
-        <Spinner android:id="@+id/spDistrik"
+        <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="4dp"
+            app:endIconMode="dropdown_menu">
 
-        <!-- Kebun (opsional): bisa dipilih langsung tanpa distrik -->
+            <AutoCompleteTextView android:id="@+id/acDistrik"
+                android:hint="Pilih distrik (opsional)"
+                android:inputType="text"
+                android:textSize="13sp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:padding="12dp"
+                android:textColor="@color/apn_text"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Kebun (opsional, ketik untuk mencari): bisa dipilih langsung tanpa distrik -->
         <TextView
             android:text="Kebun (opsional)"
             android:textSize="12sp" android:textStyle="bold"
@@ -171,9 +184,22 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" />
 
-        <Spinner android:id="@+id/spKebun"
+        <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="4dp"
+            app:endIconMode="dropdown_menu">
+
+            <AutoCompleteTextView android:id="@+id/acKebun"
+                android:hint="Pilih kebun (opsional)"
+                android:inputType="text"
+                android:textSize="13sp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:padding="12dp"
+                android:textColor="@color/apn_text"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        </com.google.android.material.textfield.TextInputLayout>
 
         <LinearLayout
             android:orientation="horizontal"

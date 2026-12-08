@@ -55,7 +55,9 @@ data class KebunOpt(
     val name: String,
     val nama: String? = null,
     val distrik_id: Int? = null,
-    val distrik: String? = null
+    val distrik: String? = null,
+    val pt_id: Int? = null,
+    val pt: String? = null
 )
 data class KebunRes(val data: List<KebunOpt>)
 

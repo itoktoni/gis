@@ -36,11 +36,12 @@ class VisitActivity : AppCompatActivity() {
     private var myLoc: Location? = null
     private val cardMaps = mutableListOf<MapView>()
 
-    // Filter opsional: distrik mempersempit kebun; tanpa pilihan = semua titik.
+    // Filter opsional + searchable: distrik memfilter kebun; kosong = semua titik.
     private var allVisits: List<VisitPoint> = emptyList()
     private var fDistrik: List<DistrikOpt> = emptyList()
     private var fKebunAll: List<KebunOpt> = emptyList()
-    private var fKebunShown: List<KebunOpt> = emptyList()
+    private var selFDistrik: Int? = null
+    private var selFKebun: String? = null
 
     private fun token() = getSharedPreferences("cfg", MODE_PRIVATE).getString("auth_token", "") ?: ""
 
@@ -86,38 +87,72 @@ class VisitActivity : AppCompatActivity() {
         }
     }
 
-    /** Dropdown filter opsional: distrik → kebun dependen; kosong = semua. */
+    /** Filter searchable: ketik untuk mencari; kosongkan untuk kembali ke semua. */
     private fun setupFilterSpinners() {
-        val spD = findViewById<android.widget.Spinner>(R.id.spFDistrik) ?: return
-        val spK = findViewById<android.widget.Spinner>(R.id.spFKebun) ?: return
-        val none = android.widget.ArrayAdapter(this,
-            android.R.layout.simple_spinner_item, listOf("Semua distrik")).also {
-            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        spD.adapter = none
-        spK.adapter = android.widget.ArrayAdapter(this,
-            android.R.layout.simple_spinner_item, listOf("Semua kebun")).also {
-            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        spD.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
-                val did = if (pos <= 0) null else fDistrik.getOrNull(pos - 1)?.id
-                fKebunShown = if (did == null) fKebunAll else fKebunAll.filter { it.distrik_id == null || it.distrik_id == did }
-                spK.adapter = android.widget.ArrayAdapter(this@VisitActivity,
-                    android.R.layout.simple_spinner_item,
-                    listOf("Semua kebun") + fKebunShown.map { it.name }).also {
-                    it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        wireVisitSearch(findViewById(R.id.acFDistrik),
+            onPick = { name ->
+                selFDistrik = fDistrik.firstOrNull { it.name == name }?.id
+                val keepK = currentKebunName()
+                refreshFKebunDrop()
+                if (keepK != null && fShownKebuns().none { (it.nama ?: it.name) == keepK }) {
+                    selFKebun = null
+                    findViewById<android.widget.AutoCompleteTextView>(R.id.acFKebun)?.setText("", false)
                 }
                 renderFiltered()
-            }
-            override fun onNothingSelected(p: android.widget.AdapterView<*>?) { }
-        }
-        spK.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+            },
+            onClear = {
+                selFDistrik = null
+                refreshFKebunDrop()
                 renderFiltered()
-            }
-            override fun onNothingSelected(p: android.widget.AdapterView<*>?) { }
+            })
+        wireVisitSearch(findViewById(R.id.acFKebun),
+            onPick = { name ->
+                selFKebun = name
+                renderFiltered()
+            },
+            onClear = {
+                selFKebun = null
+                renderFiltered()
+            })
+    }
+
+    private fun wireVisitSearch(
+        ac: android.widget.AutoCompleteTextView?,
+        onPick: (String) -> Unit,
+        onClear: () -> Unit
+    ) {
+        if (ac == null) return
+        ac.threshold = 1
+        ac.setOnClickListener { if (ac.adapter != null) ac.showDropDown() }
+        ac.onItemClickListener = android.widget.AdapterView.OnItemClickListener { _, _, _, _ ->
+            onPick(ac.text.toString())
         }
+        ac.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { }
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { }
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (s.isNullOrEmpty()) onClear()
+            }
+        })
+    }
+
+    private fun visitDropAdapter(names: List<String>): android.widget.ArrayAdapter<String> =
+        android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_item, names).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+
+    private fun currentKebunName(): String? =
+        findViewById<android.widget.AutoCompleteTextView>(R.id.acFKebun)?.text?.toString()?.takeIf { it.isNotEmpty() }
+
+    private fun fShownKebuns(): List<KebunOpt> {
+        val did = selFDistrik ?: return fKebunAll
+        return fKebunAll.filter { it.distrik_id == null || it.distrik_id == did }
+    }
+
+    private fun refreshFKebunDrop() {
+        findViewById<android.widget.AutoCompleteTextView>(R.id.acFKebun)?.setAdapter(
+            visitDropAdapter(fShownKebuns().map { it.nama ?: it.name })
+        )
     }
 
     private fun loadFilterOptions() {
@@ -130,13 +165,10 @@ class VisitActivity : AppCompatActivity() {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     fDistrik = d
                     fKebunAll = k
-                    fKebunShown = k
-                    findViewById<android.widget.Spinner>(R.id.spFDistrik)?.adapter =
-                        android.widget.ArrayAdapter(this@VisitActivity,
-                            android.R.layout.simple_spinner_item,
-                            listOf("Semua distrik") + d.map { it.name }).also {
-                            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                        }
+                    findViewById<android.widget.AutoCompleteTextView>(R.id.acFDistrik)?.setAdapter(
+                        visitDropAdapter(d.map { it.name })
+                    )
+                    refreshFKebunDrop()
                 }
             } catch (_: Exception) { }
         }
@@ -144,15 +176,11 @@ class VisitActivity : AppCompatActivity() {
 
     /** Terapkan filter ke daftar yang sudah dimuat (tanpa request ulang). */
     private fun renderFiltered() {
-        val kPos = findViewById<android.widget.Spinner>(R.id.spFKebun)?.selectedItemPosition ?: 0
-        val kebun = if (kPos <= 0) null else fKebunShown.getOrNull(kPos - 1)
+        val kebunName = selFKebun
         val names: Set<String>? = when {
-            kebun != null -> setOfNotNull(kebun.nama, kebun.name)
-            else -> {
-                val dPos = findViewById<android.widget.Spinner>(R.id.spFDistrik)?.selectedItemPosition ?: 0
-                val did = if (dPos <= 0) null else fDistrik.getOrNull(dPos - 1)?.id
-                if (did == null) null else fKebunAll.filter { it.distrik_id == did }.mapNotNull { it.nama }.toSet()
-            }
+            kebunName != null -> setOf(kebunName)
+            selFDistrik == null -> null
+            else -> fKebunAll.filter { it.distrik_id == selFDistrik }.mapNotNull { it.nama ?: it.name }.toSet()
         }
         val list = if (names == null) allVisits else allVisits.filter { v -> v.kebun != null && names.any { n -> v.kebun == n || v.kebun!!.contains(n) } }
         render(list)

@@ -30,7 +30,28 @@ class MasalahController extends Controller
             $row['nama'] = $k?->kebun_nama;
             $row['distrik_id'] = $k?->kebun_id_distrik;
             $row['distrik'] = $k?->hasDistrik?->distrik_nama;
+            $row['pt_id'] = $k?->kebun_id_pt;
+            $row['pt'] = $k?->hasPt?->pt_nama;
         }
+
+        return response()->json(['data' => $out]);
+    }
+
+    /**
+     * Opsi PT untuk dropdown filter HP (scope hak akses user via kebunnya).
+     * GET /api/pt-options (auth:sanctum)
+     */
+    public function ptOptions(): JsonResponse
+    {
+        $ids = allowedKebunIds();
+        $q = \App\Models\Pt::orderBy('pt_nama');
+        if ($ids !== null) {
+            $q->whereHas('hasKebun', fn ($w) => $w->whereIn('kebun_id', $ids));
+        }
+        $out = $q->get()->map(fn ($p) => [
+            'id' => $p->pt_id,
+            'name' => $p->pt_nama,
+        ])->values();
 
         return response()->json(['data' => $out]);
     }

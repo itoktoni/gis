@@ -31,13 +31,13 @@
 
     <h4>Detail Check-In</h4>
     <table class="data">
-        <thead><tr><th class="n">No</th><th class="n">Foto</th><th class="n">Tanggal</th><th>Karyawan</th><th class="n">Jenis</th><th>Titik</th><th>Kebun</th><th class="n">Status</th><th class="n">Selisih</th><th>Alamat</th><th>Keterangan</th></tr></thead>
+        <thead><tr><th class="n">No</th><th class="n">Foto</th><th class="n">Tanggal</th><th>Karyawan</th><th class="n">Jenis</th><th>Titik</th><th>Distrik</th><th>Kebun</th><th class="n">Status</th><th class="n">Selisih</th><th>Alamat</th><th>Keterangan</th></tr></thead>
         <tbody>
             @forelse($data as $i => $table)
             @php $fotoSrc = ($fotos ?? [])[$table->getKey()] ?? null; @endphp
-            <tr><td class="n">{{ $i + 1 }}</td><td class="n">@if($fotoSrc)<img class="foto" src="{{ $fotoSrc }}" />@else - @endif</td><td class="n">{{ $table->created_at?->format('Y-m-d H:i') }}</td><td>{{ $table->hasUser?->name }}</td><td class="n">{{ $table->kunjungan_id ? 'Kunjungan' : 'Checkin' }}</td><td>{{ $table->hasKunjungan?->kunjungan_nama ?? '-' }}</td><td>{{ $table->kebun_nama ?? '-' }}</td><td class="n">{{ $table->status }}</td><td class="n">{{ formatJarak($table->selisih_radius_m, true) }}</td><td>{{ $table->address }}</td><td>{{ $table->checkin_keterangan ?? '-' }}</td></tr>
+            <tr><td class="n">{{ $i + 1 }}</td><td class="n">@if($fotoSrc)<img class="foto" src="{{ $fotoSrc }}" />@else - @endif</td><td class="n">{{ $table->created_at?->format('Y-m-d H:i') }}</td><td>{{ $table->hasUser?->name }}</td><td class="n">{{ $table->kunjungan_id ? 'Kunjungan' : 'Checkin' }}</td><td>{{ $table->hasKunjungan?->kunjungan_nama ?? '-' }}</td><td>{{ $table->hasDistrik?->distrik_nama ?? '-' }}</td><td>{{ $table->hasKebun?->kebun_nama ?? $table->kebun_nama ?? '-' }}</td><td class="n">{{ $table->status }}</td><td class="n">{{ formatJarak($table->selisih_radius_m, true) }}</td><td>{{ $table->address }}</td><td>{{ $table->checkin_keterangan ?? '-' }}</td></tr>
             @empty
-            <tr><td colspan="11" style="text-align:center">Tidak ada data.</td></tr>
+            <tr><td colspan="12" style="text-align:center">Tidak ada data.</td></tr>
             @endforelse
         </tbody>
     </table>

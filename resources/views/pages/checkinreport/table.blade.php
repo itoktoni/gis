@@ -9,6 +9,8 @@
                 <x-select col="3" name="user_id" label="User" :options="$userOptions" :default="request('user_id')" placeholder="-- Semua User --" />
                 <x-select col="3" name="jenis" label="Jenis" :options="$jenisOptions" :default="request('jenis')" placeholder="-- Semua Jenis --" />
                 <x-select col="3" name="status" label="Status" :options="$statusOptions" :default="request('status')" placeholder="-- Semua Status --" />
+                <x-select col="3" name="distrik_id" label="Distrik" :options="$distrikOptions" :default="request('distrik_id')" placeholder="-- Semua Distrik --" />
+                <x-select col="3" name="kebun_id" label="Kebun" :options="$kebunOptions" :default="request('kebun_id')" placeholder="-- Semua Kebun --" />
                 <x-input col="3" type="date" name="from" label="Dari Tanggal" :value="request('from')" />
                 <x-input col="3" type="date" name="to" label="Sampai Tanggal" :value="request('to')" />
             </x-card>
@@ -23,16 +25,16 @@
                 <a href="{{ moduleRoute('getTable', ['all' => 1]) }}" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">restart_alt</span> Semua
                 </a>
-                <a href="{{ moduleRoute('getSummary', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'jenis' => request('jenis')])) }}" wire:navigate class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
+                <a href="{{ moduleRoute('getSummary', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'jenis' => request('jenis'), 'distrik_id' => request('distrik_id'), 'kebun_id' => request('kebun_id')])) }}" wire:navigate class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">summarize</span> Summary
                 </a>
-                <a href="{{ moduleRoute('getPrint', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
+                <a href="{{ moduleRoute('getPrint', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis'), 'distrik_id' => request('distrik_id'), 'kebun_id' => request('kebun_id')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">print</span> Print
                 </a>
-                <a href="{{ moduleRoute('getExportPdf', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
+                <a href="{{ moduleRoute('getExportPdf', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis'), 'distrik_id' => request('distrik_id'), 'kebun_id' => request('kebun_id')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">picture_as_pdf</span> PDF
                 </a>
-                <a href="{{ moduleRoute('getExportExcel', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis')])) }}" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
+                <a href="{{ moduleRoute('getExportExcel', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis'), 'distrik_id' => request('distrik_id'), 'kebun_id' => request('kebun_id')])) }}" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">download</span> Excel
                 </a>
             </div>
@@ -83,6 +85,7 @@
                 <x-table-sort field="created_at" label="Tanggal" :sortField="$sortField" :sortDir="$sortDir" />
                 <th>User</th>
                 <th>Jenis</th>
+                <th>Distrik</th>
                 <th>Kebun</th>
                 <x-table-sort field="status" label="Status" :sortField="$sortField" :sortDir="$sortDir" />
                 <x-table-sort field="selisih_radius_m" label="Selisih Radius" :sortField="$sortField" :sortDir="$sortDir" />
@@ -117,7 +120,8 @@
                     <td>
                         @if($table->kunjungan_id)<x-badge type="info">Kunjungan</x-badge>@if($table->hasKunjungan?->kunjungan_nama)<span class="block text-[10px] text-on-surface-variant">{{ $table->hasKunjungan->kunjungan_nama }}</span>@endif@else<x-badge type="soft">Checkin</x-badge>@endif
                     </td>
-                    <td>{{ $table->kebun_nama ?? '-' }}</td>
+                    <td>{{ $table->hasDistrik?->distrik_nama ?? '-' }}</td>
+                    <td>{{ $table->hasKebun?->kebun_nama ?? $table->kebun_nama ?? '-' }}</td>
                     <td>
                         <x-badge :type="$table->status === 'valid' ? 'success' : ($table->status === 'invalid' ? 'warning' : 'error')">{{ $fmtStatus($table->status) }}</x-badge>
                     </td>
@@ -146,7 +150,8 @@
                             <x-badge class="ml-auto" :type="$table->status === 'valid' ? 'success' : ($table->status === 'invalid' ? 'warning' : 'error')">{{ $fmtStatus($table->status) }}</x-badge>
                         </div>
                         <p class="text-xs text-on-surface-variant line-clamp-2 mb-3">{{ $table->address ?? '-' }}</p>
-                        <p class="text-xs mb-3">Kebun: <span class="font-semibold">{{ $table->kebun_nama ?? '-' }}</span></p>
+                        <p class="text-xs mb-3">Distrik: <span class="font-semibold">{{ $table->hasDistrik?->distrik_nama ?? '-' }}</span></p>
+                        <p class="text-xs mb-3">Kebun: <span class="font-semibold">{{ $table->hasKebun?->kebun_nama ?? $table->kebun_nama ?? '-' }}</span></p>
                         @if($table->checkin_keterangan)<p class="text-xs mb-3"><span class="text-on-surface-variant">Ket:</span> {{ $table->checkin_keterangan }}</p>@endif
                         <p class="text-xs mb-3">Selisih radius: <span class="font-semibold {{ $table->selisih_radius_m !== null && $table->selisih_radius_m > 0 ? 'text-red-600' : '' }}">{{ $fmtSelisih($table->selisih_radius_m) }}</span></p>
                         <div class="flex items-center justify-between pt-2 border-t border-outline-variant/50">
