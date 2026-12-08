@@ -19,7 +19,7 @@ $denyActions = [
     'status', 'pay', 'import', 'exportexcel', 'print',
     'exportpdf', 'exportdocx', 'generate', 'chat', 'download',
     'approve', 'sisa', 'report', 'downloaddocx',
-    'sppd', 'nomorpreview',
+    'sppd', 'nomorpreview', 'lpj', 'verify', 'penyelesaian',
 ];
 
 // Semua prefix modul yang ada di routes/web.php.
@@ -44,6 +44,7 @@ $allModules = [
     'checkin-report',
     'kms-document',
     'surat',
+    'sppd',
     'surat-template',
     'settings',
     'native-bridge-test',
@@ -54,10 +55,10 @@ $allModules = [
 // Modul yang BOLEH diakses per role fungsi.
 // Role "user" (Pengguna Biasa): hanya Dashboard + KMS + Report Check-In milik sendiri.
 $allow = [
-    'user' => ['dashboard', 'kms-document', 'checkin-report'],
+    'user' => ['dashboard', 'kms-document', 'checkin-report', 'sppd'],
     'tanaman' => ['dashboard', 'lhp', 'lhp-report', 'kunjungan', 'checkin-report', 'blok'],
-    'finance' => ['dashboard', 'voucher', 'voucher-status', 'vendor'],
-    'sekretaris' => ['dashboard', 'surat', 'surat-template'],
+    'finance' => ['dashboard', 'voucher', 'voucher-status', 'vendor', 'sppd'],
+    'sekretaris' => ['dashboard', 'surat', 'sppd', 'surat-template'],
     'distrik' => ['dashboard', 'kebun', 'blok', 'lhp', 'lhp-report', 'masalah', 'kunjungan', 'checkin-report'],
 ];
 
@@ -70,6 +71,13 @@ $restrict['user']['kms-document'] = ['create', 'save', 'update', 'delete'];
 // tanpa tulis/hapus. Pembatasan "milik sendiri" ditegakkan di controller
 // (scope user_id) + getShow.
 $restrict['user']['checkin-report'] = ['create', 'save', 'update', 'delete'];
+
+// Pengguna Biasa di SPPD: buat + LPJ milik sendiri, tanpa hapus/verifikasi/bayar.
+// Pembatasan "milik sendiri" ditegakkan di controller (scope peserta) + findSppd/findPeserta.
+$restrict['user']['sppd'] = ['delete', 'verify', 'pay'];
+
+// Sekretaris: kelola SPPD + LPJ, tanpa verifikasi/bayar (ranah finance).
+$restrict['sekretaris']['sppd'] = ['verify', 'pay'];
 
 foreach ($allow as $role => $modules) {
     foreach (array_diff($allModules, $modules) as $blocked) {

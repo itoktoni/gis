@@ -167,7 +167,14 @@ class AbsensiController extends Controller
             'payload' => 'required|string',
             'hmac' => 'required|string|size:64',
             'kunjungan_id' => 'nullable|string|exists:kunjungan,kunjungan_id',
+            'distrik_id' => 'nullable|integer|exists:distrik,distrik_id',
+            'kebun_id' => 'nullable|integer|exists:kebun,kebun_id',
         ]);
+
+        // Batasi kebun sesuai hak akses user (sama seperti form masalah HP).
+        if (! empty($validated['kebun_id']) && allowedKebunIds() && ! in_array((int) $validated['kebun_id'], allowedKebunIds())) {
+            return response()->json(['message' => 'Kebun tidak termasuk hak akses Anda.'], 422);
+        }
 
         $user = $request->user();
         $failures = [];
@@ -459,6 +466,8 @@ class AbsensiController extends Controller
             'signature_id' => $signature->id,
             'user_id' => $user->id,
             'kunjungan_id' => $validated['kunjungan_id'] ?? null,
+            'checkin_id_distrik' => $validated['distrik_id'] ?? null,
+            'checkin_id_kebun' => $validated['kebun_id'] ?? null,
             'latitude' => $validated['latitude'],
             'longitude' => $validated['longitude'],
             'accuracy' => $validated['accuracy'] ?? null,

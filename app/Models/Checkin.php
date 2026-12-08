@@ -17,7 +17,8 @@ class Checkin extends BaseModel
     protected $keyType = 'string';
 
     protected $fillable = [
-        'signature_id', 'user_id', 'kunjungan_id', 'latitude', 'longitude',
+        'signature_id', 'user_id', 'kunjungan_id', 'checkin_id_distrik', 'checkin_id_kebun',
+        'latitude', 'longitude',
         'accuracy', 'selisih_radius_m', 'address', 'checkin_keterangan',
         'client_timestamp', 'photo_path',
         'status', 'failure_reason', 'payload_json', 'ip_address',
@@ -56,6 +57,16 @@ class Checkin extends BaseModel
     public function hasKunjungan()
     {
         return $this->belongsTo(Kunjungan::class, 'kunjungan_id', 'kunjungan_id');
+    }
+
+    public function hasDistrik()
+    {
+        return $this->belongsTo(Distrik::class, 'checkin_id_distrik', 'distrik_id');
+    }
+
+    public function hasKebun()
+    {
+        return $this->belongsTo(Kebun::class, 'checkin_id_kebun', 'kebun_id');
     }
 
     /** Nama kebun via titik kunjungan (checkin biasa tanpa titik → null). */

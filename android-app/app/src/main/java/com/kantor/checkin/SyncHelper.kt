@@ -17,7 +17,9 @@ data class PendingItem(
     val accuracy: Double?,
     val address: String?,
     val ts: String,
-    val keterangan: String? = null
+    val keterangan: String? = null,
+    val distrikId: Int? = null,
+    val kebunId: Int? = null
 )
 
 /** Antrean offline terenkripsi: baca daftar + kirim ke server. */
@@ -43,7 +45,9 @@ object SyncHelper {
                         accuracy = if (meta.isNull("accuracy")) null else meta.getDouble("accuracy"),
                         address = if (meta.isNull("address")) null else meta.getString("address"),
                         ts = meta.optString("ts", "-"),
-                        keterangan = meta.optString("keterangan", "").ifBlank { null }
+                        keterangan = meta.optString("keterangan", "").ifBlank { null },
+                        distrikId = meta.optInt("distrik_id", -1).takeIf { it >= 0 },
+                        kebunId = meta.optInt("kebun_id", -1).takeIf { it >= 0 }
                     )
                 )
             } catch (_: Exception) { }
@@ -74,13 +78,17 @@ object SyncHelper {
                     val acc = if (meta.isNull("accuracy")) null else s(meta.getDouble("accuracy").toString())
                     val ket = meta.optString("keterangan", "").trim()
                     val vpId = if (meta.isNull("kunjungan_id")) null else s(meta.getString("kunjungan_id"))
+                    val did = if (meta.isNull("distrik_id")) null else s(meta.getInt("distrik_id").toString())
+                    val kid = if (meta.isNull("kebun_id")) null else s(meta.getInt("kebun_id").toString())
                     service.checkin(
                         "Bearer $token", part,
                         s(meta.getDouble("lat").toString()), s(meta.getDouble("lng").toString()),
                         acc, if (meta.isNull("address")) null else s(meta.getString("address")),
                         s(meta.getString("ts")), s(meta.getString("payload")), s(meta.getString("hmac")),
                         kunjunganId = vpId,
-                        keterangan = if (ket.isNotEmpty()) s(ket) else null
+                        keterangan = if (ket.isNotEmpty()) s(ket) else null,
+                        distrikId = did,
+                        kebunId = kid
                     )
                     tmp.delete(); jpg.delete(); m.delete()
                     ok++

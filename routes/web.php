@@ -81,6 +81,14 @@ Route::middleware(['auth', 'access'])->group(function () {
 
     Route::auto('/surat', 'SuratController', ['name' => 'surat']);
 
+    Route::auto('/sppd', 'SppdController', ['name' => 'sppd']);
+
+    // Export DOCX LPJ per peserta — AJAX/file, di luar pola CRUD.
+    Route::get('/sppd/export-docx/{id}', [\App\Http\Controllers\SppdController::class, 'getExportDocx'])->name('sppd.getExportDocx');
+
+    // Upload gambar dari editor WYSIWYG (TinyMCE) — AJAX, di luar pola CRUD.
+    Route::post('/sppd/editor-upload', [\App\Http\Controllers\SppdController::class, 'postEditorUpload'])->name('sppd.postEditorUpload');
+
     Route::auto('/surat-template', 'SuratTemplateController', ['name' => 'surat-template']);
 
     Route::get('/native-bridge-test', function () {

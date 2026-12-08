@@ -22,6 +22,9 @@
     {{-- Self-hosted apexcharts: CDN sync script di head memperlambat first paint saat reload --}}
     <script src="{{ asset('js/apexcharts.min.js') }}"></script>
     <script src="{{ asset('js/table.js') }}"></script>
+    {{-- TinyMCE self-hosted (disalin dari node_modules/tinymce). Muat sinkron di head
+        agar window.tinymce tersedia sebelum inline init di @stack('scripts'). --}}
+    <script src="{{ asset('tinymce/tinymce.min.js') }}" referrerpolicy="origin"></script>
     {{-- Dynamic theme color overrides from website settings --}}
     @php
         $__primary = \App\Models\WebsiteSetting::primaryColor();

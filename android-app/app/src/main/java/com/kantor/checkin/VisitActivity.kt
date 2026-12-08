@@ -36,6 +36,12 @@ class VisitActivity : AppCompatActivity() {
     private var myLoc: Location? = null
     private val cardMaps = mutableListOf<MapView>()
 
+    // Filter opsional: distrik mempersempit kebun; tanpa pilihan = semua titik.
+    private var allVisits: List<VisitPoint> = emptyList()
+    private var fDistrik: List<DistrikOpt> = emptyList()
+    private var fKebunAll: List<KebunOpt> = emptyList()
+    private var fKebunShown: List<KebunOpt> = emptyList()
+
     private fun token() = getSharedPreferences("cfg", MODE_PRIVATE).getString("auth_token", "") ?: ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +52,8 @@ class VisitActivity : AppCompatActivity() {
         listBox = findViewById(R.id.listBox)
         tvInfo = findViewById(R.id.tvInfo)
         tvInfo.text = "Memuat titik..."
+        setupFilterSpinners()
+        loadFilterOptions()
         findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipe)?.setOnRefreshListener { load() }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 1)
@@ -76,6 +84,78 @@ class VisitActivity : AppCompatActivity() {
                 .setNegativeButton("Nanti", null)
                 .show()
         }
+    }
+
+    /** Dropdown filter opsional: distrik → kebun dependen; kosong = semua. */
+    private fun setupFilterSpinners() {
+        val spD = findViewById<android.widget.Spinner>(R.id.spFDistrik) ?: return
+        val spK = findViewById<android.widget.Spinner>(R.id.spFKebun) ?: return
+        val none = android.widget.ArrayAdapter(this,
+            android.R.layout.simple_spinner_item, listOf("Semua distrik")).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        spD.adapter = none
+        spK.adapter = android.widget.ArrayAdapter(this,
+            android.R.layout.simple_spinner_item, listOf("Semua kebun")).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        spD.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+                val did = if (pos <= 0) null else fDistrik.getOrNull(pos - 1)?.id
+                fKebunShown = if (did == null) fKebunAll else fKebunAll.filter { it.distrik_id == null || it.distrik_id == did }
+                spK.adapter = android.widget.ArrayAdapter(this@VisitActivity,
+                    android.R.layout.simple_spinner_item,
+                    listOf("Semua kebun") + fKebunShown.map { it.name }).also {
+                    it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                }
+                renderFiltered()
+            }
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) { }
+        }
+        spK.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+                renderFiltered()
+            }
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) { }
+        }
+    }
+
+    private fun loadFilterOptions() {
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val base = getSharedPreferences("cfg", MODE_PRIVATE).getString("base_url", MainActivity.DEFAULT_URL)!!.trim().let { if (it.endsWith("/")) it else "$it/" }
+                val api = ApiClient.create(base)
+                val d = api.distrikOptions("Bearer ${token()}").data
+                val k = api.kebunOptions("Bearer ${token()}").data
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    fDistrik = d
+                    fKebunAll = k
+                    fKebunShown = k
+                    findViewById<android.widget.Spinner>(R.id.spFDistrik)?.adapter =
+                        android.widget.ArrayAdapter(this@VisitActivity,
+                            android.R.layout.simple_spinner_item,
+                            listOf("Semua distrik") + d.map { it.name }).also {
+                            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                        }
+                }
+            } catch (_: Exception) { }
+        }
+    }
+
+    /** Terapkan filter ke daftar yang sudah dimuat (tanpa request ulang). */
+    private fun renderFiltered() {
+        val kPos = findViewById<android.widget.Spinner>(R.id.spFKebun)?.selectedItemPosition ?: 0
+        val kebun = if (kPos <= 0) null else fKebunShown.getOrNull(kPos - 1)
+        val names: Set<String>? = when {
+            kebun != null -> setOfNotNull(kebun.nama, kebun.name)
+            else -> {
+                val dPos = findViewById<android.widget.Spinner>(R.id.spFDistrik)?.selectedItemPosition ?: 0
+                val did = if (dPos <= 0) null else fDistrik.getOrNull(dPos - 1)?.id
+                if (did == null) null else fKebunAll.filter { it.distrik_id == did }.mapNotNull { it.nama }.toSet()
+            }
+        }
+        val list = if (names == null) allVisits else allVisits.filter { v -> v.kebun != null && names.any { n -> v.kebun == n || v.kebun!!.contains(n) } }
+        render(list)
     }
 
     /** Lokasi akurat aman: null bila provider null/mati, tanpa NPE. Maks ~20 detik. */
@@ -113,7 +193,7 @@ class VisitActivity : AppCompatActivity() {
                 val loc = try { safeCurrentLocation() } catch (_: Exception) { null }
                 if (loc != null) {
                     myLoc = loc
-                    visits?.let { render(it.data) }
+                    visits?.let { allVisits = it.data; renderFiltered() }
                 }
             }
             try {
@@ -126,7 +206,8 @@ class VisitActivity : AppCompatActivity() {
                 val res = api.visitPoints("Bearer ${token()}", null)
                 visits = res
                 tvInfo.text = "Titik hari ini (${res.date}): ${res.data.size}"
-                render(res.data)
+                allVisits = res.data
+                renderFiltered()
             } catch (e: Exception) {
                 if (e !is kotlinx.coroutines.CancellationException) toast("Gagal muat titik: ${e.message}")
                 findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipe)?.isRefreshing = false

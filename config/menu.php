@@ -73,6 +73,8 @@ return [
             'label' => 'Persuratan',
             'items' => [
                 ['route' => 'surat.getTable', 'icon' => 'mail', 'label' => 'Surat Masuk/Keluar', 'match' => ['surat.*']],
+                ['route' => 'sppd.getTable', 'icon' => 'flight', 'label' => 'SPPD', 'match' => ['sppd.getTable', 'sppd.getCreate', 'sppd.getUpdate', 'sppd.getShow', 'sppd.getDelete', 'sppd.getPrint', 'sppd.getExportPdf']],
+                ['route' => 'sppd.getPenyelesaian', 'icon' => 'task_alt', 'label' => 'Penyelesaian SPPD', 'match' => ['sppd.getPenyelesaian', 'sppd.getLpj', 'sppd.postLpj', 'sppd.getVerify', 'sppd.postVerify', 'sppd.getPay', 'sppd.postPay']],
                 ['route' => 'surat-template.getTable', 'icon' => 'description', 'label' => 'Template Surat', 'match' => ['surat-template.*']],
             ],
         ],
@@ -130,11 +132,13 @@ return [
         ],
         'finance' => [
             ['route' => 'voucher.getTable', 'icon' => 'receipt_long', 'label' => 'Voucher'],
+            ['route' => 'sppd.getTable', 'icon' => 'flight', 'label' => 'SPPD'],
             ['route' => 'dashboard', 'icon' => 'home', 'label' => 'Home'],
             ['route' => 'vendor.getTable', 'icon' => 'store', 'label' => 'Vendor'],
         ],
         'sekretaris' => [
             ['route' => 'surat.getTable', 'icon' => 'mail', 'label' => 'Surat'],
+            ['route' => 'sppd.getTable', 'icon' => 'flight', 'label' => 'SPPD'],
             ['route' => 'dashboard', 'icon' => 'home', 'label' => 'Home'],
             ['route' => 'surat-template.getTable', 'icon' => 'description', 'label' => 'Template'],
         ],

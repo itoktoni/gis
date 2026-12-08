@@ -67,6 +67,21 @@ class CheckinActivity : AppCompatActivity() {
     private var vpRadius: Int = 0
     private var locDialogShown = false
 
+    // Dropdown opsional: distrik memfilter kebun; kebun bisa dipilih langsung.
+    private var distrikOpts: List<DistrikOpt> = emptyList()
+    private var kebunAll: List<KebunOpt> = emptyList()
+    private var kebunShown: List<KebunOpt> = emptyList()
+
+    private fun selectedDistrikId(): Int? {
+        val pos = findViewById<android.widget.Spinner>(R.id.spDistrik)?.selectedItemPosition ?: 0
+        return if (pos <= 0) null else distrikOpts.getOrNull(pos - 1)?.id
+    }
+
+    private fun selectedKebunId(): Int? {
+        val pos = findViewById<android.widget.Spinner>(R.id.spKebun)?.selectedItemPosition ?: 0
+        return if (pos <= 0) null else kebunShown.getOrNull(pos - 1)?.id
+    }
+
     // Metadata GNSS (sinyal RF asli, tidak ikut dipalsukan mock app)
     private var satCount: Int? = null
     private var satUsedInFix: Int? = null
@@ -145,6 +160,63 @@ class CheckinActivity : AppCompatActivity() {
             vpLng = intent.getDoubleExtra("kunjungan_lng", 0.0)
             vpRadius = intent.getIntExtra("kunjungan_radius", 100)
         }
+        setupAreaSpinners()
+        loadAreaOptions()
+    }
+
+    /** Isi spinner distrik & kebun dari server; semua opsional (posisi 0 = tanpa pilihan). */
+    private fun setupAreaSpinners() {
+        val spD = findViewById<android.widget.Spinner>(R.id.spDistrik) ?: return
+        val spK = findViewById<android.widget.Spinner>(R.id.spKebun) ?: return
+        val loading = android.widget.ArrayAdapter(this,
+            android.R.layout.simple_spinner_item, listOf("—")).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        spD.adapter = loading
+        spK.adapter = loading
+        spD.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+                refreshKebunSpinner()
+            }
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) { }
+        }
+    }
+
+    private fun loadAreaOptions() {
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val d = api().distrikOptions("Bearer ${token()}").data
+                val k = api().kebunOptions("Bearer ${token()}").data
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    distrikOpts = d
+                    kebunAll = k
+                    val spD = findViewById<android.widget.Spinner>(R.id.spDistrik) ?: return@withContext
+                    spD.adapter = android.widget.ArrayAdapter(this@CheckinActivity,
+                        android.R.layout.simple_spinner_item,
+                        listOf("—") + d.map { it.name }).also {
+                        it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                    }
+                    refreshKebunSpinner()
+                }
+            } catch (_: Exception) {
+                // Dropdown tetap kosong ("—"); check-in jalan tanpa distrik/kebun.
+            }
+        }
+    }
+
+    /** Daftar kebun mengikuti distrik terpilih; tanpa distrik = semua kebun. */
+    private fun refreshKebunSpinner() {
+        val spK = findViewById<android.widget.Spinner>(R.id.spKebun) ?: return
+        val prevId = selectedKebunId()
+        val did = selectedDistrikId()
+        kebunShown = if (did == null) kebunAll else kebunAll.filter { it.distrik_id == null || it.distrik_id == did }
+        spK.adapter = android.widget.ArrayAdapter(this,
+            android.R.layout.simple_spinner_item,
+            listOf("—") + kebunShown.map { it.name }).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val keepPos = kebunShown.indexOfFirst { it.id == prevId }.takeIf { it >= 0 }?.plus(1) ?: 0
+        spK.setSelection(keepPos)
     }
 
     override fun onResume() {
@@ -601,7 +673,8 @@ class CheckinActivity : AppCompatActivity() {
                 val hmac = hmacSha256(secret(), payloadJson)
                 if (!online) {
                     // Tanpa sinyal: simpan di HP (foto + payload HMAC), kirim nanti via SYNC.
-                    savePending(photo, loc, addr, ts, payloadJson, hmac, offline = true, ket = ket, vpId = vpId)
+                    savePending(photo, loc, addr, ts, payloadJson, hmac, offline = true, ket = ket, vpId = vpId,
+                        distrikId = selectedDistrikId(), kebunId = selectedKebunId())
                     tvStatus.text = "📴 Disimpan offline — sync saat ada sinyal."
                     toast("Disimpan offline")
                     return@launch
@@ -616,7 +689,9 @@ class CheckinActivity : AppCompatActivity() {
                     addr?.let { s(it) },
                     s(ts), s(payloadJson), s(hmac),
                     vpId?.let { s(it) },
-                    if (ket.isNotEmpty()) s(ket) else null
+                    if (ket.isNotEmpty()) s(ket) else null,
+                    selectedDistrikId()?.let { s(it.toString()) },
+                    selectedKebunId()?.let { s(it.toString()) }
                 )
                 // Server yang menilai asli/palsu — HP hanya tampil netral.
                 tvStatus.text = "Check-in tersimpan."
@@ -700,7 +775,8 @@ class CheckinActivity : AppCompatActivity() {
     private fun savePending(
         photo: File, loc: android.location.Location, addr: String?,
         ts: String, payloadJson: String, hmac: String, offline: Boolean,
-        ket: String = "", vpId: String? = null
+        ket: String = "", vpId: String? = null,
+        distrikId: Int? = null, kebunId: Int? = null
     ) {
         val dir = File(filesDir, "pending").apply { mkdirs() }
         val id = System.currentTimeMillis().toString()
@@ -713,6 +789,8 @@ class CheckinActivity : AppCompatActivity() {
             .put("address", addr ?: JSONObject.NULL)
             .put("keterangan", ket)
             .put("kunjungan_id", vpId ?: JSONObject.NULL)
+            .put("distrik_id", distrikId ?: JSONObject.NULL)
+            .put("kebun_id", kebunId ?: JSONObject.NULL)
             .put("ts", ts)
             .put("payload", payloadJson)
             .put("hmac", hmac)

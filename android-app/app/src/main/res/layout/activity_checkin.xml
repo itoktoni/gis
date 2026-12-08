@@ -151,6 +151,30 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
 
+        <!-- Distrik (opsional): memfilter daftar kebun di bawah -->
+        <TextView
+            android:text="Distrik (opsional)"
+            android:textSize="12sp" android:textStyle="bold"
+            android:textColor="@color/apn_text_muted"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <Spinner android:id="@+id/spDistrik"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+
+        <!-- Kebun (opsional): bisa dipilih langsung tanpa distrik -->
+        <TextView
+            android:text="Kebun (opsional)"
+            android:textSize="12sp" android:textStyle="bold"
+            android:textColor="@color/apn_text_muted"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <Spinner android:id="@+id/spKebun"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+
         <LinearLayout
             android:orientation="horizontal"
             android:gravity="center_vertical"

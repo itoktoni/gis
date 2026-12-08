@@ -22,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * @mixin IdeHelperUser
  */
-#[Fillable(['name', 'email', 'password', 'role', 'jabatan', 'phone', 'avatar', 'verified_at', 'checkin_secret'])]
+#[Fillable(['name', 'email', 'password', 'role', 'jabatan', 'phone', 'avatar', 'verified_at', 'checkin_secret', 'user_uang_harian', 'user_uang_makan', 'user_uang_penginapan'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'checkin_secret'])]
 class User extends Authenticatable
 {
@@ -79,6 +79,9 @@ class User extends Authenticatable
             'role' => 'string',
             'jabatan' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:20',
+            'user_uang_harian' => 'nullable|integer|min:0',
+            'user_uang_makan' => 'nullable|integer|min:0',
+            'user_uang_penginapan' => 'nullable|integer|min:0',
             'password' => 'string',
             'avatar' => 'nullable|string|max:255',
         ];

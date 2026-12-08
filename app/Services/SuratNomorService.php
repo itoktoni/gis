@@ -130,35 +130,39 @@ class SuratNomorService
     }
 
     /**
-     * Nomor SPPD: {base}-{n}/{kodeDivisi}/SPPD/APN/{romawi}/{tahun}
-     * Contoh: 292-1/AST/SPPD/APN/XI/2026
-     * - base = nomor urut surat terdekat sebelum tanggal (mendukung backdate)
-     * - n = urutan SPPD ke-n pada base yang sama di tahun berjalan
+     * Nomor SPPD: {ddmmyyyy}-{4 kode acak huruf+angka}
+     * Contoh: 08122026-X5K4
+     * - prefix = tanggal surat (d/m/Y tanpa pemisah)
+     * - suffix = 4 karakter acak A-Z0-9, dijamin unik di tabel surat
      */
     public function generateSppd(?string $kodeDivisi, string $tanggal): array
     {
-        $kodeDivisi = $kodeDivisi ?: 'UMUM';
         $date = Carbon::parse($tanggal);
 
-        return DB::transaction(function () use ($kodeDivisi, $date) {
-            ['base' => $base, 'ref' => $ref] = $this->nearestBase($date->toDateString());
+        return DB::transaction(function () use ($date) {
+            $prefix = $date->format('dmY');
+            $guard = 0;
+            do {
+                $nomor = $prefix.'-'.$this->randomSuffix();
+                $guard++;
+            } while ($this->nomorExists($nomor) && $guard < 100);
 
             $n = Surat::where('surat_kode_jenis', 'SPPD')
                 ->whereYear('surat_tanggal', $date->format('Y'))
-                ->where('surat_data->nomor_base', $base)
                 ->count() + 1;
 
-            $nomor = $this->buildNomor($base, $n, $kodeDivisi, $date->toDateString());
-            // Amankan dari balapan simpan bersamaan: naikkan n sampai bebas.
-            $guard = 0;
-            while ($this->nomorExists($nomor) && $guard < 50) {
-                $n++;
-                $nomor = $this->buildNomor($base, $n, $kodeDivisi, $date->toDateString());
-                $guard++;
-            }
-
-            return ['nomor' => $nomor, 'urut' => $n, 'base' => $base, 'n' => $n, 'ref' => $ref];
+            return ['nomor' => $nomor, 'urut' => $n, 'base' => null, 'n' => $n, 'ref' => null];
         });
+    }
+
+    /** 4 karakter acak huruf + angka (pakai helper Global: unicString/unicNumber). */
+    private function randomSuffix(int $length = 4): string
+    {
+        $letters = unicString($length);
+        $digits = (string) unicNumber($length);
+        $mixed = str_shuffle($letters.$digits);
+
+        return strtoupper(substr($mixed, 0, $length));
     }
 
     public function generate(string $jenis, ?string $kodeTemplate, ?string $kodeDivisi, string $tanggal): array

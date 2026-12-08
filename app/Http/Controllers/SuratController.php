@@ -270,7 +270,15 @@ class SuratController extends Controller
                 $gen = ['nomor' => $typed, 'urut' => $n, 'base' => $parsed['base'], 'n' => $n];
                 $adjusted = true;
             } else {
-                $gen = ['nomor' => $typed, 'urut' => $parsed['n'] ?? null, 'base' => $parsed['base'] ?? null, 'n' => $parsed['n'] ?? null];
+                // Format baru (08122026-X5K4) atau nomor bebas: bila sudah terpakai,
+                // generate ulang agar simpan tidak gagal.
+                if ($nomor->nomorExists($typed)) {
+                    $g = $nomor->generateSppd($divisi->divisi_kode, $tanggal);
+                    $gen = ['nomor' => $g['nomor'], 'urut' => $g['n'], 'base' => $g['base'], 'n' => $g['n']];
+                    $adjusted = true;
+                } else {
+                    $gen = ['nomor' => $typed, 'urut' => $parsed['n'] ?? null, 'base' => $parsed['base'] ?? null, 'n' => $parsed['n'] ?? null];
+                }
             }
         } else {
             $g = $nomor->generateSppd($divisi->divisi_kode, $tanggal);

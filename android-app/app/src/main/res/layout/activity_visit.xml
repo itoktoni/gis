@@ -14,6 +14,18 @@
         android:layout_width="match_parent" android:layout_height="wrap_content">
         <TextView android:id="@+id/tvInfo" android:textSize="16sp" android:textStyle="bold"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <LinearLayout android:orientation="horizontal"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+            <Spinner android:id="@+id/spFDistrik"
+                android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp" />
+            <Spinner android:id="@+id/spFKebun"
+                android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp" />
+        </LinearLayout>
         <LinearLayout android:id="@+id/listBox" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" />

@@ -21,6 +21,36 @@ class MasalahController extends Controller
             $out[] = ['id' => $id, 'name' => $label];
         }
 
+        // Sertakan distrik agar HP bisa memfilter kebun per distrik (client-side).
+        $map = \App\Models\Kebun::with('hasDistrik')
+            ->whereIn('kebun_id', array_keys(kebunOptions()))
+            ->get()->keyBy('kebun_id');
+        foreach ($out as &$row) {
+            $k = $map->get($row['id']);
+            $row['nama'] = $k?->kebun_nama;
+            $row['distrik_id'] = $k?->kebun_id_distrik;
+            $row['distrik'] = $k?->hasDistrik?->distrik_nama;
+        }
+
+        return response()->json(['data' => $out]);
+    }
+
+    /**
+     * Opsi distrik untuk dropdown filter HP (scope hak akses user via kebunnya).
+     * GET /api/distrik-options (auth:sanctum)
+     */
+    public function distrikOptions(): JsonResponse
+    {
+        $ids = allowedKebunIds();
+        $q = \App\Models\Distrik::orderBy('distrik_nama');
+        if ($ids !== null) {
+            $q->whereHas('hasKebun', fn ($w) => $w->whereIn('kebun_id', $ids));
+        }
+        $out = $q->get()->map(fn ($d) => [
+            'id' => $d->distrik_id,
+            'name' => \App\Models\Distrik::labelKodeNama($d),
+        ])->values();
+
         return response()->json(['data' => $out]);
     }
 

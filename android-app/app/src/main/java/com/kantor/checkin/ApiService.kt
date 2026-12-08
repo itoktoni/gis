@@ -47,6 +47,18 @@ data class StatsRes(
     val fake: Int = 0
 )
 
+// Opsi dropdown distrik & kebun (semua opsional di form HP).
+data class DistrikOpt(val id: Int, val name: String)
+data class DistrikRes(val data: List<DistrikOpt>)
+data class KebunOpt(
+    val id: Int,
+    val name: String,
+    val nama: String? = null,
+    val distrik_id: Int? = null,
+    val distrik: String? = null
+)
+data class KebunRes(val data: List<KebunOpt>)
+
 // Titik kunjungan harian (dari master Objek kebun)
 data class VisitPoint(
     val id: String,
@@ -102,7 +114,9 @@ interface ApiService {
         @Part("payload") payload: RequestBody,
         @Part("hmac") hmac: RequestBody,
         @Part("kunjungan_id") kunjunganId: RequestBody? = null,
-        @Part("checkin_keterangan") keterangan: RequestBody? = null
+        @Part("checkin_keterangan") keterangan: RequestBody? = null,
+        @Part("distrik_id") distrikId: RequestBody? = null,
+        @Part("kebun_id") kebunId: RequestBody? = null
     ): CheckinRes
 
     @GET("api/absensi/checkins")
@@ -129,4 +143,14 @@ interface ApiService {
     suspend fun reminderConfig(
         @Header("Authorization") token: String
     ): ReminderConfig
+
+    @GET("api/distrik-options")
+    suspend fun distrikOptions(
+        @Header("Authorization") token: String
+    ): DistrikRes
+
+    @GET("api/masalah/kebun-options")
+    suspend fun kebunOptions(
+        @Header("Authorization") token: String
+    ): KebunRes
 }
