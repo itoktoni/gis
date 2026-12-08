@@ -25,9 +25,10 @@
     return () => document.removeEventListener("click", klikLuar);
   });
 
-  $: kebunShown = kebun.filter((k) => !kebunQ || k.name.toLowerCase().includes(kebunQ.toLowerCase())).slice(0, 30);
+  $: kebunShown = kebun.filter((k) => !kebunQ || labelK(k).toLowerCase().includes(kebunQ.toLowerCase())).slice(0, 30);
+  function labelK(k) { const nm = k.nama || k.name || "—"; return k.distrik ? nm + " - " + k.distrik : nm; }
   function pilihKebun(k) {
-    form.masalah_id_kebun = k.id; form.kebun_nama = k.name; kebunQ = k.name; kebunOpen = false;
+    form.masalah_id_kebun = k.id; form.kebun_nama = k.nama || k.name; kebunQ = labelK(k); kebunOpen = false;
     inputEl?.blur();
   }
   function klikLuar(e) { if (comboEl && !comboEl.contains(e.target)) kebunOpen = false; }
@@ -190,7 +191,7 @@
           {#if kebunOpen}
             <div class="combo-list">
               {#each kebunShown as k}
-                <button type="button" class:sel={String(k.id) === String(form.masalah_id_kebun)} on:mousedown|preventDefault={() => pilihKebun(k)}>{k.name}</button>
+                <button type="button" class:sel={String(k.id) === String(form.masalah_id_kebun)} on:mousedown|preventDefault={() => pilihKebun(k)}>{labelK(k)}</button>
               {:else}
                 <div class="combo-empty">Tidak ditemukan. Coba kata kunci lain.</div>
               {/each}

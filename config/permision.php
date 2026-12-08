@@ -30,6 +30,7 @@ $allModules = [
     'pt',
     'distrik',
     'blok',
+    'jabatan',
     'vendor',
     'divisi',
     'voucher',

@@ -92,6 +92,7 @@ class KebunController extends Controller
             'model' => $kebun,
             'masalah' => $masalah,
             'summary' => $summary,
+            'aiSummary' => app(\App\Services\KebunSummaryService::class)->latest($kebun->kebun_id)?->summary,
         ]);
     }
 
@@ -126,7 +127,7 @@ class KebunController extends Controller
             return 'Belum ada permasalahan tercatat untuk '.$kebun->kebun_nama.'.';
         }
         $lines = $masalah->take(30)->map(fn ($m) => '- '.$m->masalah_tanggal?->format('d/m/Y').': '.$m->masalah_permasalahan.' ['.$m->masalah_status.']')->implode("\n");
-        $prompt = 'Buatkan ringkasan eksekutif berbahasa Indonesia untuk kebun '.$kebun->kebun_nama.' berdasarkan riwayat permasalahan berikut (urut terbaru dulu). Sebutkan total, status dominan, pola berulang, dan rekomendasi RTL.'."\n".$lines;
+        $prompt = 'Ringkaskan kebun '.$kebun->kebun_nama.' dalam Bahasa Indonesia. FORMAT WAJIB: hanya bullet points, maksimal 12 baris: "• Total: ...", "• Mendesak:" 1-3 item, "• Action:" daftar bernomor pendek. Tanpa basa-basi.'."\n".$lines;
         $apiKey = (string) config('services.openai.api_key', '');
         if ($apiKey === '') {
             $open = $masalah->whereIn('masalah_status', ['open', 'proses'])->count();

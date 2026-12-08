@@ -96,6 +96,7 @@ class MasalahController extends Controller
             $out[] = [
                 'id' => $id,
                 'name' => $label,
+                'kebun' => $k?->kebun_nama,
                 'total' => (int) ($a->total ?? 0),
                 'open' => (int) ($a->open ?? 0),
                 'proses' => (int) ($a->proses ?? 0),

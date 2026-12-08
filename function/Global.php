@@ -211,12 +211,17 @@ function kebunOptions(): array
         ->mapWithKeys(function ($k) {
             $pt = $k->hasPt?->pt_nama;
             $distrik = $k->hasDistrik?->distrik_nama;
-            // Kebun yang namanya = nama PT (20 PT utama): tampil "Nama — Distrik X"
-            if ($pt && mb_strtolower($k->kebun_nama) === mb_strtolower($pt)) {
-                $label = $k->kebun_nama.($distrik ? ' — '.$distrik : '');
-            } else {
-                $label = $k->kebun_nama.($pt ? ' — '.$pt : '').($distrik ? ' ('.$distrik.')' : '');
+            // Singkatan diambil dari kurung akhir nama PT, ditempel ke label
+            // tanpa mengubah nama kebun. Cth: "eks PT Aditunggal Mahajaya ( ATM ) — Distrik 4"
+            $abbr = null;
+            if ($pt && preg_match('/\(\s*(.+?)\s*\)\s*$/', $pt, $m)) {
+                $abbr = $m[1];
             }
+            $base = $k->kebun_nama;
+            if ($abbr && ! preg_match('/\)\s*$/', $base)) {
+                $base .= ' ( '.$abbr.' )';
+            }
+            $label = $base.($distrik ? ' — '.$distrik : '');
 
             return [$k->kebun_id => $label];
         })

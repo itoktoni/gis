@@ -81,6 +81,8 @@ Route::middleware(['auth', 'access'])->group(function () {
 
     Route::auto('/surat', 'SuratController', ['name' => 'surat']);
 
+    Route::auto('/jabatan', 'JabatanController', ['name' => 'jabatan']);
+
     Route::auto('/sppd', 'SppdController', ['name' => 'sppd']);
 
     // Export DOCX LPJ per peserta — AJAX/file, di luar pola CRUD.

@@ -79,6 +79,13 @@ return [
             ],
         ],
         [
+            'label' => 'HRIS',
+            'items' => [
+                ['route' => 'jabatan.getChart', 'icon' => 'account_tree', 'label' => 'Struktur Organisasi', 'match' => ['jabatan.getChart']],
+                ['route' => 'jabatan.getTable', 'icon' => 'badge', 'label' => 'Jabatan', 'match' => ['jabatan.getTable', 'jabatan.getCreate', 'jabatan.getUpdate', 'jabatan.getDelete']],
+            ],
+        ],
+        [
             'label' => 'Master Data',
             'items' => [
                 ['route' => 'pt.getTable', 'icon' => 'business', 'label' => 'PT / Grup', 'match' => ['pt.*']],

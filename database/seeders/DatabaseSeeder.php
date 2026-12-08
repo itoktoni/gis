@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->call(PtSeeder::class);
         $this->call(DistrikSeeder::class);
         $this->call(DivisiSeeder::class);
+        $this->call(JabatanBukuPintarSeeder::class);
         $this->call(MasterRegIxSeeder::class);
         $this->call(VoucherStatusSeeder::class);
         $this->call(MasalahSeeder::class);

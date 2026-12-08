@@ -19,7 +19,9 @@ class UsersController extends Controller
         $default = [
             'model' => $this->model,
             'role' => RoleEnum::getOptions(),
+            'statusKaryawan' => \App\Enums\KaryawanStatusEnum::getOptions(),
             'kebunOptions' => \App\Models\Kebun::orderBy('kebun_nama')->pluck('kebun_nama', 'kebun_id')->all(),
+            'jabatanOptions' => \App\Models\Jabatan::getCodeOptions(),
         ];
 
         return array_merge($default, $data);

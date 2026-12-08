@@ -22,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * @mixin IdeHelperUser
  */
-#[Fillable(['name', 'email', 'password', 'role', 'jabatan', 'phone', 'avatar', 'verified_at', 'checkin_secret', 'user_uang_harian', 'user_uang_makan', 'user_uang_penginapan'])]
+#[Fillable(['name', 'email', 'nik', 'tanggal_lahir', 'tanggal_masuk', 'status_karyawan', 'kontrak_mulai', 'kontrak_selesai', 'password', 'role', 'jabatan', 'user_id_jabatan', 'phone', 'avatar', 'verified_at', 'checkin_secret', 'user_uang_harian', 'user_uang_makan', 'user_uang_penginapan'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'checkin_secret'])]
 class User extends Authenticatable
 {
@@ -46,6 +46,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'verified_at' => 'datetime',
             'password' => 'hashed',
+            'tanggal_lahir' => 'date',
+            'tanggal_masuk' => 'date',
+            'kontrak_mulai' => 'date',
+            'kontrak_selesai' => 'date',
         ];
     }
 
@@ -55,17 +59,22 @@ class User extends Authenticatable
     public static $filterColumns = [
         'name' => 'Name',
         'email' => 'Email',
+        'nik' => 'NIK',
         'phone' => 'Phone',
         'role' => 'Role',
         'jabatan' => 'Jabatan',
+        'status_karyawan' => 'Status',
     ];
 
     public static $sortColumns = [
         'name',
         'email',
+        'nik',
         'jabatan',
         'phone',
         'role',
+        'status_karyawan',
+        'tanggal_masuk',
     ];
 
     /**
@@ -76,8 +85,15 @@ class User extends Authenticatable
         return [
             'name' => 'required|string',
             'email' => 'required|string',
+            'nik' => 'nullable|string|max:20',
+            'tanggal_lahir' => 'nullable|date|before:today',
+            'tanggal_masuk' => 'nullable|date',
+            'status_karyawan' => 'nullable|string|max:20',
+            'kontrak_mulai' => 'nullable|date',
+            'kontrak_selesai' => 'nullable|date|after_or_equal:kontrak_mulai|required_if:status_karyawan,kontrak',
             'role' => 'string',
             'jabatan' => 'nullable|string|max:100',
+            'user_id_jabatan' => 'nullable|exists:jabatan,jabatan_id',
             'phone' => 'nullable|string|max:20',
             'user_uang_harian' => 'nullable|integer|min:0',
             'user_uang_makan' => 'nullable|integer|min:0',
@@ -131,6 +147,39 @@ class User extends Authenticatable
     public function hasCheckins()
     {
         return $this->hasMany(Checkin::class, 'user_id', 'id');
+    }
+
+    /** Posisi struktural user di bagan organisasi. */
+    public function hasJabatan()
+    {
+        return $this->belongsTo(Jabatan::class, 'user_id_jabatan', 'jabatan_id');
+    }
+
+    /** Usia dalam tahun (null bila tanggal lahir kosong). */
+    public function getUsiaAttribute(): ?int
+    {
+        return $this->tanggal_lahir ? $this->tanggal_lahir->diffInYears(now()) : null;
+    }
+
+    /** Masa kerja sebagai teks "X thn Y bln" (null bila tanggal masuk kosong). */
+    public function getMasaKerjaAttribute(): ?string
+    {
+        if (! $this->tanggal_masuk) {
+            return null;
+        }
+        $diff = $this->tanggal_masuk->diff(now());
+
+        return $diff->y.' thn '.$diff->m.' bln';
+    }
+
+    /** Sisa hari kontrak (negatif = sudah lewat). Null bila bukan karyawan kontrak. */
+    public function getKontrakSisaHariAttribute(): ?int
+    {
+        if (($this->status_karyawan ?? null) !== 'kontrak' || ! $this->kontrak_selesai) {
+            return null;
+        }
+
+        return (int) now()->startOfDay()->diffInDays($this->kontrak_selesai->startOfDay(), false);
     }
 
     /**

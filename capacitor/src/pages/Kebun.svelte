@@ -78,6 +78,31 @@
     closeList();
     return html;
   }
+  // Renderer khusus ringkasan AI: Total → banner, Mendesak → baris merah, Action → bernomor hijau
+  function ringkas(src) {
+    if (!src) return "";
+    const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const inline = (t) => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+    const lines = String(src).split("\n").map((l) => l.trim().replace(/^[-•]\s*/, "")).filter(Boolean);
+    if (!lines.length) return "";
+    let html = "<div class=\"sum-body\">";
+    for (const ln of lines) {
+      const t = inline(ln);
+      if (/^total:/i.test(ln)) {
+        html += "<div class=\"sum-total\"><span class=\"material-symbols-outlined\">summarize</span><span>" + t + "</span></div>";
+      } else if (/^action:?$/i.test(ln)) {
+        html += "<p class=\"sum-cap\">Action Plan</p>";
+      } else if (/^(\d+)[.)]\s/.test(ln)) {
+        const m = ln.match(/^(\d+)[.)]\s*(.*)$/);
+        html += "<div class=\"sum-act\"><span class=\"sum-num\">" + m[1] + "</span><span>" + inline(m[2]) + "</span></div>";
+      } else if (/^mendesak/i.test(ln)) {
+        html += "<div class=\"sum-urg\"><span class=\"material-symbols-outlined\">warning</span><span>" + t + "</span></div>";
+      } else {
+        html += "<div class=\"sum-li\"><span class=\"sum-dot\"></span><span>" + t + "</span></div>";
+      }
+    }
+    return html + "</div>";
+  }
   const fmtHa = (v) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " Ha");
   const fmtShort = (v) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("id-ID", { maximumFractionDigits: 1 }));
   const num = (v) => Number(v) || 0;
@@ -123,7 +148,13 @@
   }
   onMount(load);
 
-  $: shown = list.filter((e) => (f === "all" || (f === "urgent" ? e.open + e.proses > 0 : e.open + e.proses === 0)) && (!fKab || (e.kabupaten || "Lainnya") === fKab) && (!q || e.name.toLowerCase().includes(q.toLowerCase())));
+  $: shown = list.filter((e) => (f === "all" || (f === "urgent" ? e.open + e.proses > 0 : e.open + e.proses === 0)) && (!fKab || (e.kabupaten || "Lainnya") === fKab) && (!q || labelKebun(e).toLowerCase().includes(q.toLowerCase())));
+  // Label tampil: nama kebun + distrik (bukan tempelan nama PT)
+  function labelKebun(e) {
+    if (!e) return "—";
+    const nm = e.kebun || e.name || "—";
+    return e.distrik ? nm + " - " + e.distrik : nm;
+  }
   $: nAktif = list.filter((e) => e.open + e.proses > 0).length;
   $: totDikelola = list.reduce((a, e) => a + (Number(e.luas_dikelola) || 0), 0);
   $: totAreal = list.reduce((a, e) => a + (Number(e.total_areal) || 0), 0);
@@ -248,7 +279,7 @@
                 {/if}
                 <span class="pt-region">{e.terakhir || "—"}</span>
               </div>
-              <div><h3 style="font-size:17px">{e.name}</h3><p>{e.total} laporan · {e.open} terbuka · {e.proses} diproses · {e.selesai} selesai{#if e.kabupaten} · {e.kabupaten}{/if}{#if e.luas_dikelola} · {fmtHa(e.luas_dikelola)} dikelola{/if}</p></div>
+              <div><h3 style="font-size:17px">{labelKebun(e)}</h3><p>{e.total} laporan · {e.open} terbuka · {e.proses} diproses · {e.selesai} selesai{#if e.kabupaten} · {e.kabupaten}{/if}{#if e.luas_dikelola} · {fmtHa(e.luas_dikelola)} dikelola{/if}</p></div>
               <div class="foot"><span>Buka Summary</span><span class="material-symbols-outlined">arrow_forward</span></div>
             </div>
           {:else}
@@ -265,7 +296,7 @@
     {:else}
       <section class="pt-greet" id="kebun-detail">
         <button class="back-link" on:click={tutup}><span class="material-symbols-outlined">arrow_back</span>Semua Kebun</button>
-        <h1 style="margin-top:8px">{sel.name}</h1>
+        <h1 style="margin-top:8px">{labelKebun(sel)}</h1>
         <p>{sel.total} laporan terkait · terakhir {sel.terakhir || "—"}{#if info?.kabupaten} · {info.kabupaten}{/if}{#if info?.distrik} · {info.distrik}{/if}</p>
       </section>
 
@@ -353,7 +384,7 @@
         <div class="pt-card" style="margin-top:12px">
           <div class="pt-top"><span class="pt-badge b-ok"><span class="material-symbols-outlined" style="font-size:18px">auto_awesome</span>Ringkasan Kebun</span></div>
           {#if aiSummary?.summary}
-            <div class="md-body">{@html md(aiSummary.summary)}</div>
+            <div>{@html ringkas(aiSummary.summary)}</div>
           {:else}
             <div><p>Belum ada summary tersimpan untuk kebun ini.</p></div>
           {/if}
@@ -514,6 +545,17 @@
   .kab-active .material-symbols-outlined { font-size: 19px; }
   .pt-metric.link { cursor: pointer; }
   .pt-metric.link:active { transform: scale(.98); }
+  /* ringkasan AI — :global agar berlaku di dalam {@html} */
+  :global(.sum-body) { display: flex; flex-direction: column; gap: 8px; }
+  :global(.sum-total) { display: flex; align-items: center; gap: 8px; background: #21452b; color: #fff; font-weight: 800; font-size: 14px; border-radius: 12px; padding: 10px 12px; }
+  :global(.sum-total .material-symbols-outlined) { font-size: 20px; }
+  :global(.sum-cap) { margin: 4px 0 0 !important; font-size: 11px !important; text-transform: uppercase; letter-spacing: .05em; font-weight: 800; color: #428a55 !important; }
+  :global(.sum-urg) { display: flex; gap: 8px; align-items: flex-start; background: #faebec; border: 1px solid #e5a3ab; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; color: #140f13; }
+  :global(.sum-urg .material-symbols-outlined) { font-size: 20px; color: #a22a36; flex: none; }
+  :global(.sum-act) { display: flex; gap: 10px; align-items: flex-start; background: #eef7f0; border: 1px solid #badec4; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; color: #140f13; }
+  :global(.sum-num) { width: 22px; height: 22px; border-radius: 50%; background: #21452b; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+  :global(.sum-li) { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: #140f13; padding: 0 2px; }
+  :global(.sum-dot) { width: 6px; height: 6px; border-radius: 50%; background: #428a55; flex: none; margin-top: 6px; }
   /* markdown ringkasan AI — :global agar berlaku di dalam {@html} */
   :global(.md-body) { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #140f13; }
   :global(.md-body .md-h) { margin: 6px 0 0; color: #21452b; font-size: 15px; }

@@ -9,10 +9,25 @@
 
                 <x-input col="6" name="name" />
                 <x-input col="6" name="email" />
+                <x-input col="6" name="nik" label="NIK" placeholder="Nomor induk karyawan" />
                 <x-input col="6" name="phone" label="No. HP" />
                 <x-input col="6" type="password" name="password" />
                 <x-select col="6" name="role" :options="$role"/>
                 <x-input col="6" name="jabatan" label="Jabatan" placeholder="Mis. Staf Pengadaan" />
+                <x-select col="6" name="user_id_jabatan" label="Posisi Struktural" :options="$jabatanOptions" placeholder="-- Tanpa posisi --" helper="Untuk bagan struktur organisasi." />
+                <x-input col="4" type="date" name="tanggal_lahir" label="Tanggal Lahir" />
+                <x-input col="4" type="date" name="tanggal_masuk" label="Tanggal Masuk" />
+                <x-select col="4" name="status_karyawan" label="Status Karyawan" :options="$statusKaryawan" />
+                <x-input col="6" type="date" name="kontrak_mulai" label="Kontrak Mulai" helper="Wajib bila status Kontrak." />
+                <x-input col="6" type="date" name="kontrak_selesai" label="Kontrak Selesai" helper="Wajib bila status Kontrak." />
+
+                @if(isset($model) && $model->exists)
+                <div class="col-span-12 grid grid-cols-3 gap-3 text-sm">
+                    <div class="rounded-lg bg-surface-container px-3 py-2"><span class="block text-[11px] text-on-surface-variant">Usia</span><strong>{{ $model->usia !== null ? $model->usia.' tahun' : '-' }}</strong></div>
+                    <div class="rounded-lg bg-surface-container px-3 py-2"><span class="block text-[11px] text-on-surface-variant">Masa kerja</span><strong>{{ $model->masa_kerja ?? '-' }}</strong></div>
+                    <div class="rounded-lg px-3 py-2 {{ $model->kontrak_sisa_hari !== null && $model->kontrak_sisa_hari <= 30 ? 'bg-amber-100' : 'bg-surface-container' }}"><span class="block text-[11px] text-on-surface-variant">Sisa kontrak</span><strong>{{ $model->kontrak_sisa_hari !== null ? $model->kontrak_sisa_hari.' hari' : '-' }}</strong></div>
+                </div>
+                @endif
 
                 <x-input col="4" name="user_uang_harian" label="Uang Harian SPPD (Rp/hari)" type="number" helper="Tarif per orang, otomatis terisi saat jadi peserta SPPD." />
                 <x-input col="4" name="user_uang_makan" label="Uang Makan SPPD (Rp/hari)" type="number" />
