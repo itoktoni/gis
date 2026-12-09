@@ -47,11 +47,13 @@
     { id: "setting", icon: "settings", label: "Setting" },
   ];
   $: currentTab.set(tab);
-  function onPtr(done) {
+  let refreshing = false;
+  function manualRefresh() {
+    if (refreshing) return;
+    refreshing = true;
     window.dispatchEvent(new CustomEvent("pt:refresh"));
-    const t = setTimeout(done, 5000);
-    const fin = () => { clearTimeout(t); done(); };
-    window.addEventListener("pt:refreshed", fin, { once: true });
+    const t = setTimeout(() => (refreshing = false), 8000);
+    window.addEventListener("pt:refreshed", () => { clearTimeout(t); refreshing = false; }, { once: true });
   }
   function onGoto(e) {
     const d = e.detail;
@@ -79,7 +81,7 @@
 
 <App {...f7params}>
   <View main>
-    <Page ptr onPtrRefresh={onPtr}>
+    <Page>
       {#if !authed}
         <Login on:ok={() => (authed = true)} />
       {:else}
@@ -89,6 +91,9 @@
         {:else if tab === "laporan"}<Laporan />
         {:else if tab === "peta"}<Peta />
         {:else}<Setting />{/if}
+        <button class="pt-refresh" class:spin={refreshing} on:click={manualRefresh} aria-label="Muat ulang" disabled={refreshing}>
+          <span class="material-symbols-outlined">refresh</span>
+        </button>
         <div style="height:130px"></div>
         <nav class="pt-tabbar" aria-label="Menu Utama">
           {#each menus as m}
@@ -128,4 +133,14 @@
     padding: 12px 20px; border-radius: 999px; z-index: 100; white-space: nowrap;
     box-shadow: 0 8px 24px rgba(0,0,0,.3);
   }
+  .pt-refresh {
+    position: fixed; right: 14px; bottom: calc(104px + env(safe-area-inset-bottom)); z-index: 100;
+    width: 46px; height: 46px; border-radius: 50%; border: 1px solid #e9e2e7;
+    background: #fff; color: #21452b; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 20px rgba(12,24,15,.18);
+  }
+  .pt-refresh .material-symbols-outlined { font-size: 24px; }
+  .pt-refresh:disabled { opacity: .6; }
+  .pt-refresh.spin .material-symbols-outlined { animation: pt-spin 1s linear infinite; }
+  @keyframes pt-spin { to { transform: rotate(360deg); } }
 </style>
