@@ -33,12 +33,13 @@
     </div>
 
     <style>
-        #orgchart { padding: 28px 20px; min-height: 420px; }
+        #orgchart { padding: 28px 20px; min-height: 420px; width: max-content; min-width: 100%; margin: 0 auto; }
+        #orgchart-wrap { max-width: 100%; }
         .org-tree, .org-tree ul { list-style: none; margin: 0; padding: 0; }
         .org-tree { display: flex; justify-content: center; }
         .org-tree ul { display: flex; justify-content: center; padding-top: 28px; position: relative; }
         .org-tree > li { display: flex; justify-content: center; }
-        .org-tree ul > li { display: flex; flex-direction: column; align-items: center; padding: 0 10px; position: relative; }
+        .org-tree ul > li { display: flex; flex-direction: column; align-items: center; padding: 0 10px; position: relative; flex: none; }
         /* konektor vertikal dari induk */
         .org-tree ul::before { content: ''; position: absolute; top: 0; left: 50%; width: 2px; height: 28px; background: #1E4FA8; transform: translateX(-50%); }
         /* garis horizontal antar saudara */
@@ -112,7 +113,7 @@
                 } else {
                     h += '<div class="jb-empty">— belum ada pejabat —</div>';
                 }
-                if (kids) h += '<div class="jb-kids">Klik untuk ' + (depth >= 2 ? 'membuka' : 'melipat') + ' bawahan</div>';
+                if (kids) h += '<div class="jb-kids">Klik untuk membuka bawahan</div>';
                 return h + '</div>';
             }
             function countKids(n) {
@@ -130,8 +131,8 @@
                     var ul = document.createElement('ul');
                     n.children.forEach(function (c) { ul.appendChild(buildLi(c, depth + 1)); });
                     li.appendChild(ul);
-                    // CRO (depth 0) + level 1 terbuka; level 2+ mulai terlipat agar rapi.
-                    if (depth >= 2) li.classList.add('org-collapsed');
+                    // Mulai terlipat semua: klik kartu membuka 1 tingkat di bawahnya.
+                    li.classList.add('org-collapsed');
                     cardEl.addEventListener('click', function (e) {
                         if (e.target.closest('a')) return;
                         li.classList.toggle('org-collapsed');
