@@ -26,6 +26,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ moduleRoute('getTable') }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-lg bg-surface-container-high px-3 py-2.5 text-[12px] font-semibold shadow-sm transition-all hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">arrow_back</span><span>Kembali</span></a>
+                    <a href="{{ moduleRoute('getExportPdf', ['id' => $model->field_primary]) }}" target="_blank" class="inline-flex items-center gap-1.5 rounded-lg bg-error px-3 py-2.5 text-[12px] font-semibold text-white shadow-sm transition-all hover:brightness-110"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span><span>PDF Infografis</span></a>
                     <a href="/masalah/table?filters[masalah_id_kebun][$eq]={{ $model->field_primary }}" class="inline-flex items-center gap-1.5 rounded-lg bg-surface-container-high px-3 py-2.5 text-[12px] font-semibold shadow-sm transition-all hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">report_problem</span><span>Modul Masalah</span></a>
                 </div>
             </div>

@@ -46,7 +46,13 @@
                 <tr>
                     <x-table-row-checkbox :model="$model" :value="$table->field_primary" />
                     <td>{{ $no++ }}</td>
-                    <x-table-action :model="$model" :id="$table->field_primary" />
+                    <x-table-action :model="$model" :id="$table->field_primary">
+                        @can('exportpdf', $model)
+                        <a href="{{ moduleRoute('getExportPdf', ['id' => $table->field_primary]) }}" target="_blank" title="PDF Infografis & Summary" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-error/10 text-error hover:bg-error/20 transition-colors">
+                            <span class="material-symbols-outlined text-lg">picture_as_pdf</span>
+                        </a>
+                        @endcan
+                    </x-table-action>
                     @foreach ($model::$sortColumns as $column)
                     <td>@if($column === 'kebun_nama')<a href="{{ moduleRoute('getShow', ['id' => $table->field_primary]) }}" class="text-primary font-semibold hover:underline">{{ $table->$column }}</a>@elseif($column === 'kebun_id_pt'){{ $table->hasPt ? $table->hasPt->pt_kode.' - '.$table->hasPt->pt_nama : '-' }}@elseif($column === 'kebun_id_distrik'){{ $table->hasDistrik ? $table->hasDistrik->distrik_kode.' - '.$table->hasDistrik->distrik_nama : '-' }}@elseif(in_array($column, ['kebun_target_produksi_kg','kebun_rkap_kg'])){{ $table->$column !== null ? number_format($table->$column, 0, ',', '.') : '-' }}@else{{ $table->$column }}@endif</td>
                     @endforeach

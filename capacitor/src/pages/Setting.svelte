@@ -2,6 +2,7 @@
   import { Page } from "framework7-svelte";
   import { onMount } from "svelte";
   import { apiConfig, apiFetch } from "../js/api.js";
+  import KebunSearch from "../components/KebunSearch.svelte";
   let cfg = { baseUrl: "", token: "" };
   let me = null, msg = "";
   let cur = "", nw = "", nw2 = "", busyPw = false;
@@ -52,6 +53,7 @@
 <Page>
   <div class="pt-header">
     <div class="pt-brand"><span class="logo material-symbols-outlined">forest</span><span>PalmTrack BOD</span></div>
+    <KebunSearch />
   </div>
   <div class="pt-wrap">
     <section class="pt-greet">

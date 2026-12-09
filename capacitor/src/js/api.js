@@ -66,6 +66,10 @@ export async function apiFetch(path, opts = {}) {
 export const laporanFilter = writable("all");
 // ID laporan yang harus langsung terbuka (mis. dari Kebun → Laporan)
 export const laporanOpen = writable(null);
+// Tab aktif saat ini (untuk pull-to-refresh global di App.svelte)
+export const currentTab = writable("dashboard");
+// ID kebun yang harus langsung dibuka (dari search global)
+export const kebunOpen = writable(null);
 
 // ID user yang login (dari profile yang di-cache saat login)
 export function currentUserId() {

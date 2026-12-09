@@ -35,6 +35,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/kebun/{id}', [\App\Http\Controllers\Api\KebunController::class, 'show'])->whereNumber('id');
     Route::get('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'showSummary']);
     Route::post('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'storeSummary']);
+    Route::get('/kebun/{id}/pdf', [\App\Http\Controllers\Api\KebunController::class, 'exportPdf'])->whereNumber('id');
     Route::get('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'index']);
     Route::post('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'store']);
     Route::put('/masalah/{id}', [\App\Http\Controllers\Api\MasalahController::class, 'update']);

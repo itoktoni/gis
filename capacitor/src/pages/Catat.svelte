@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
   import { apiConfig, apiFetch, apiUrl } from "../js/api.js";
+  import KebunSearch from "../components/KebunSearch.svelte";
   import apnLogo from "../assets/icon.jpg";
 
   let kebun = [], kebunQ = "", kebunOpen = false, comboEl, inputEl;
@@ -177,6 +178,7 @@
 <Page>
   <div class="pt-header">
     <div class="pt-brand"><span class="logo material-symbols-outlined">forest</span><span>PalmTrack BOD</span></div>
+    <KebunSearch />
   </div>
   <div class="pt-wrap">
     <section>

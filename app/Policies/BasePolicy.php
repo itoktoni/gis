@@ -84,4 +84,24 @@ class BasePolicy
     {
         return $this->accessProtected($user, __FUNCTION__) ? Response::deny() : Response::allow();
     }
+
+    public function exportpdf(User $user): Response
+    {
+        return $this->accessProtected($user, __FUNCTION__) ? Response::deny() : Response::allow();
+    }
+
+    public function print(User $user): Response
+    {
+        return $this->accessProtected($user, __FUNCTION__) ? Response::deny() : Response::allow();
+    }
+
+    public function __call($method, $args)
+    {
+        $user = $args[0] ?? null;
+        if ($user instanceof User && $this->accessProtected($user, strtolower($method))) {
+            return Response::deny();
+        }
+
+        return Response::allow();
+    }
 }

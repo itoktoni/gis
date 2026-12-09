@@ -109,6 +109,40 @@ class KebunController extends Controller
         return redirect()->back()->with('ai_summary', $text);
     }
 
+    /** PDF infografis + summary per kebun: GET /kebun/export-pdf/{id} (auto-route). */
+    public function getExportPdf(GeneralRequest $request, $id)
+    {
+        $kebun = scopeKebun($this->model->with(['hasPt', 'hasDistrik']), 'kebun_id')->findOrFail($id);
+        $masalah = \App\Models\Masalah::where('masalah_id_kebun', $kebun->kebun_id)
+            ->orderByDesc('masalah_tanggal')->orderByDesc('masalah_id')->get();
+        $summary = $this->buildSummary($kebun, $masalah);
+        $aiSummary = app(\App\Services\KebunSummaryService::class)->latest($kebun->kebun_id)?->summary;
+
+        $blokCount = \App\Models\Blok::where('blok_id_kebun', $kebun->kebun_id)->count();
+        $lhpCount = \App\Models\Lhp::where('lhp_id_kebun', $kebun->kebun_id)->count();
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOptions([
+            'isRemoteEnabled' => true,
+            'isHtml5ParserEnabled' => false,
+            'dpi' => 96,
+            'chroot' => [public_path(), storage_path('app/public')],
+            'tempDir' => storage_path('app/dompdf-tmp'),
+        ])->loadView('pages.kebun.pdf', [
+            'model' => $kebun,
+            'masalah' => $masalah,
+            'summary' => $summary,
+            'aiSummary' => $aiSummary,
+            'blokCount' => $blokCount,
+            'lhpCount' => $lhpCount,
+            'generatedAt' => now(),
+            'generatedBy' => $request->user()?->name,
+        ])->setPaper('A4', 'portrait');
+
+        $slug = str($kebun->kebun_nama)->slug('-')->toString();
+
+        return $pdf->stream("infografis-{$slug}-{$kebun->kebun_id}.pdf");
+    }
+
     private function buildSummary($kebun, $masalah): array
     {
         return [

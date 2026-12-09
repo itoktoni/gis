@@ -22,6 +22,15 @@ return [
             ],
         ],
         [
+            'label' => 'Master Data',
+            'items' => [
+                ['route' => 'kebun.getTable', 'icon' => 'map', 'label' => 'Kebun Sawit', 'match' => ['kebun.*']],
+                ['route' => 'pt.getTable', 'icon' => 'business', 'label' => 'PT / Grup', 'match' => ['pt.*']],
+                ['route' => 'distrik.getTable', 'icon' => 'map', 'label' => 'Distrik', 'match' => ['distrik.*']],
+                ['route' => 'user.getTable', 'icon' => 'manage_accounts', 'label' => 'Users', 'match' => ['user.*']],
+            ],
+        ],
+        [
             'label' => 'Produksi (LHP)',
             'items' => [
                 ['route' => 'lhp.getTable', 'icon' => 'agriculture', 'label' => 'LHP Harian', 'match' => ['lhp.getTable', 'lhp.getCreate', 'lhp.getUpdate', 'lhp.getDelete', 'lhp.getShow']],
@@ -56,7 +65,6 @@ return [
         [
             'label' => 'GIS Sawit',
             'items' => [
-                ['route' => 'kebun.getTable', 'icon' => 'map', 'label' => 'Kebun Sawit', 'match' => ['kebun.*']],
                 ['route' => 'blok.getTable', 'icon' => 'grid_on', 'label' => 'Blok Sawit', 'match' => ['blok.*']],
                 ['route' => 'objek.getTable', 'icon' => 'push_pin', 'label' => 'Objek / POS', 'match' => ['objek.*']],
             ],
@@ -83,14 +91,6 @@ return [
             'items' => [
                 ['route' => 'jabatan.getChart', 'icon' => 'account_tree', 'label' => 'Struktur Organisasi', 'match' => ['jabatan.getChart']],
                 ['route' => 'jabatan.getTable', 'icon' => 'badge', 'label' => 'Jabatan', 'match' => ['jabatan.getTable', 'jabatan.getCreate', 'jabatan.getUpdate', 'jabatan.getDelete']],
-            ],
-        ],
-        [
-            'label' => 'Master Data',
-            'items' => [
-                ['route' => 'pt.getTable', 'icon' => 'business', 'label' => 'PT / Grup', 'match' => ['pt.*']],
-                ['route' => 'distrik.getTable', 'icon' => 'map', 'label' => 'Distrik', 'match' => ['distrik.*']],
-                ['route' => 'user.getTable', 'icon' => 'manage_accounts', 'label' => 'Users', 'match' => ['user.*']],
             ],
         ],
         // [

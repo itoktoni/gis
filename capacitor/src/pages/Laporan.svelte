@@ -2,7 +2,8 @@
   import { Page } from "framework7-svelte";
   import { onMount, onDestroy } from "svelte";
   import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
-  import { apiFetch, hostFix, laporanFilter, laporanOpen, currentUserId } from "../js/api.js";
+  import { apiFetch, hostFix, laporanFilter, laporanOpen, currentUserId, currentTab } from "../js/api.js";
+  import KebunSearch from "../components/KebunSearch.svelte";
   let rows = [], q = "", f = "all", offline = false, openId = null, msg = "";
   let sharingId = null;
   function teksLaporan(c) {
@@ -102,6 +103,12 @@
     unsub2();
     laporanOpen.set(null);
     await load();
+    const h = async () => {
+      let t; currentTab.subscribe((v) => (t = v))();
+      if (t === "laporan") { try { await load(); } finally { window.dispatchEvent(new CustomEvent("pt:refreshed")); } }
+    };
+    window.addEventListener("pt:refresh", h);
+    onDestroy(() => window.removeEventListener("pt:refresh", h));
   });
   $: shown = rows.filter((c) => (f === "all" || (f === "urgent" ? c.status !== "selesai" : c.status === "selesai")) && (!q || (c.permasalahan + " " + (c.kebun || "") + " #" + c.id).toLowerCase().includes(q.toLowerCase())));
   $: isOwner = (c) => !c.created_by || String(c.created_by) === String(myId);
@@ -216,6 +223,7 @@
 <Page>
   <div class="pt-header">
     <div class="pt-brand"><span class="logo material-symbols-outlined">forest</span><span>PalmTrack BOD</span></div>
+    <KebunSearch />
   </div>
   <div class="pt-wrap">
     <section class="pt-greet">

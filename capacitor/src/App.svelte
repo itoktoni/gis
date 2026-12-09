@@ -1,7 +1,7 @@
 <script>
   import { App, View, Page } from "framework7-svelte";
   import { onMount } from "svelte";
-  import { apiConfig, laporanFilter, laporanOpen } from "./js/api.js";
+  import { apiConfig, laporanFilter, laporanOpen, currentTab } from "./js/api.js";
   import { App as CapApp } from "@capacitor/app";
   import { Capacitor } from "@capacitor/core";
   import Dashboard from "./pages/Dashboard.svelte";
@@ -46,6 +46,13 @@
     { id: "laporan", icon: "description", label: "Laporan" },
     { id: "setting", icon: "settings", label: "Setting" },
   ];
+  $: currentTab.set(tab);
+  function onPtr(done) {
+    window.dispatchEvent(new CustomEvent("pt:refresh"));
+    const t = setTimeout(done, 5000);
+    const fin = () => { clearTimeout(t); done(); };
+    window.addEventListener("pt:refreshed", fin, { once: true });
+  }
   function onGoto(e) {
     const d = e.detail;
     if (typeof d === "string") { tab = d; return; }
@@ -72,7 +79,7 @@
 
 <App {...f7params}>
   <View main>
-    <Page>
+    <Page ptr onPtrRefresh={onPtr}>
       {#if !authed}
         <Login on:ok={() => (authed = true)} />
       {:else}

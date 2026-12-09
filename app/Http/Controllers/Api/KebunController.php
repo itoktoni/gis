@@ -81,4 +81,42 @@ class KebunController extends Controller
             ],
         ], 201);
     }
+
+    /**
+     * Unduh PDF infografis + summary satu kebun (dipakai aplikasi mobile).
+     * GET /api/kebun/{id}/pdf (auth:sanctum)
+     */
+    public function exportPdf(Request $request, int $id)
+    {
+        $kebun = scopeKebun(\App\Models\Kebun::with(['hasPt', 'hasDistrik'])->where('kebun_id', $id), 'kebun_id')->firstOrFail();
+        $masalah = \App\Models\Masalah::where('masalah_id_kebun', $kebun->kebun_id)
+            ->orderByDesc('masalah_tanggal')->orderByDesc('masalah_id')->get();
+        $summary = [
+            'total' => $masalah->count(),
+            'open' => $masalah->where('masalah_status', 'open')->count(),
+            'proses' => $masalah->where('masalah_status', 'proses')->count(),
+            'selesai' => $masalah->where('masalah_status', 'selesai')->count(),
+            'terakhir' => $masalah->first()?->masalah_tanggal,
+            'terlama' => $masalah->last()?->masalah_tanggal,
+        ];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOptions([
+            'isRemoteEnabled' => true,
+            'isHtml5ParserEnabled' => false,
+            'dpi' => 96,
+            'chroot' => [public_path(), storage_path('app/public')],
+            'tempDir' => storage_path('app/dompdf-tmp'),
+        ])->loadView('pages.kebun.pdf', [
+            'model' => $kebun,
+            'masalah' => $masalah,
+            'summary' => $summary,
+            'aiSummary' => app(KebunSummaryService::class)->latest($kebun->kebun_id)?->summary,
+            'blokCount' => \App\Models\Blok::where('blok_id_kebun', $kebun->kebun_id)->count(),
+            'lhpCount' => \App\Models\Lhp::where('lhp_id_kebun', $kebun->kebun_id)->count(),
+            'generatedAt' => now(),
+            'generatedBy' => $request->user()?->name,
+        ])->setPaper('A4', 'portrait');
+
+        return $pdf->download('infografis-'.str($kebun->kebun_nama)->slug('-')->toString().'-'.$kebun->kebun_id.'.pdf');
+    }
 }

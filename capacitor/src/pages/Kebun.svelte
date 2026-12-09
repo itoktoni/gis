@@ -1,17 +1,14 @@
 <script>
   import { Page } from "framework7-svelte";
   import { onMount, onDestroy } from "svelte";
-  import { apiFetch } from "../js/api.js";
+  import { apiFetch, apiUrl, apiConfig, kebunOpen, currentTab } from "../js/api.js";
+  import KebunSearch from "../components/KebunSearch.svelte";
   function go(t) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: t })); }
   let list = [], q = "", f = "all", fKab = "", offline = false;
   let sel = null, logs = [], loadingLogs = false, openId = null, logLimit = 5;
   let aiSummary = null, aiLoading = false, aiMsg = "";
-  let info = null, loadingInfo = false, showZero = false, qOpen = false, qEl = null;
-  function toggleQ() {
-    qOpen = !qOpen;
-    if (qOpen) setTimeout(() => { qEl?.focus(); document.getElementById("kebun-list")?.scrollIntoView({ behavior: "smooth" }); }, 50);
-    else q = "";
-  }
+  let pdfLoading = false, pdfMsg = "";
+  let info = null, loadingInfo = false, showZero = false;
   // Renderer Markdown ringan (heading, bold, list, tabel) untuk ringkasan AI
   function md(src) {
     if (!src) return "";
@@ -150,8 +147,23 @@
         { id: 3, name: "Kebun Tanjung Morawa — Sumut", total: 1, open: 0, proses: 0, selesai: 1, terakhir: "2026-12-01" },
       ];
     }
+    // Buka kebun yang diminta search global (store masih menyimpan id)
+    let pending = null;
+    kebunOpen.subscribe((v) => (pending = v))();
+    if (pending) {
+      const t = list.find((e) => String(e.id) === String(pending));
+      if (t) { kebunOpen.set(null); buka(t); }
+    }
   }
   onMount(load);
+  onMount(() => {
+    const h = async () => {
+      let t; currentTab.subscribe((v) => (t = v))();
+      if (t === "kebun") { try { await load(); } finally { window.dispatchEvent(new CustomEvent("pt:refreshed")); } }
+    };
+    window.addEventListener("pt:refresh", h);
+    return () => window.removeEventListener("pt:refresh", h);
+  });
 
   $: shown = list.filter((e) => (f === "all" || (f === "urgent" ? e.open + e.proses > 0 : e.open + e.proses === 0)) && (!fKab || (e.kabupaten || "Lainnya") === fKab) && (!q || labelKebun(e).toLowerCase().includes(q.toLowerCase())));
   // Label tampil: nama kebun + distrik (bukan tempelan nama PT)
@@ -194,8 +206,37 @@
     } catch { aiMsg = "Gagal membuat summary."; }
     aiLoading = false;
   }
-  function tutup() { sel = null; logs = []; info = null; showZero = false; }
-  onMount(() => { onDestroy(() => { if (typeof window !== "undefined" && window.__ptBack) window.__ptBack = null; }); });
+  // Unduh PDF infografis kebun: di Android pakai Web Share (simpan/share),
+  // di browser pakai anchor download, fallback buka tab baru.
+  async function unduhPdf() {
+    if (!sel) return;
+    pdfLoading = true; pdfMsg = "";
+    try {
+      let cfg; apiConfig.subscribe((v) => (cfg = v))();
+      const res = await fetch(apiUrl("/kebun/" + sel.id + "/pdf"), {
+        headers: { Authorization: "Bearer " + (cfg.token || ""), Accept: "application/pdf" },
+      });
+      if (!res.ok) throw 0;
+      const blob = await res.blob();
+      const fname = "infografis-kebun-" + sel.id + ".pdf";
+      const file = new File([blob], fname, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Infografis " + labelKebun(sel) });
+        pdfMsg = "✓ PDF dibagikan.";
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        pdfMsg = "✓ PDF diunduh.";
+      }
+    } catch {
+      pdfMsg = "Gagal mengunduh PDF. Coba lagi.";
+    }
+    pdfLoading = false;
+  }
+  function tutup() { sel = null; logs = []; info = null; showZero = false; }  onMount(() => { onDestroy(() => { if (typeof window !== "undefined" && window.__ptBack) window.__ptBack = null; }); });
   $: if (typeof window !== "undefined") {
     window.__ptBack = sel ? () => { tutup(); return true; } : null;
   }
@@ -209,16 +250,9 @@
   <div class="pt-header">
     <div class="pt-brand"><span class="logo material-symbols-outlined">forest</span><span>PalmTrack BOD</span></div>
     {#if !sel}
-      <button class="pt-hbtn" on:click={toggleQ} aria-label="Cari kebun"><span class="material-symbols-outlined">search</span></button>
+      <KebunSearch />
     {/if}
   </div>
-  {#if qOpen && !sel}
-    <div class="pt-qwrap">
-      <span class="material-symbols-outlined">search</span>
-      <input bind:this={qEl} type="search" placeholder="Ketik nama kebun..." bind:value={q} />
-      {#if q}<button class="pt-qx" on:click={() => { q = ""; qEl?.focus(); }} aria-label="Hapus">✕</button>{/if}
-    </div>
-  {/if}
   </div>
   <div class="pt-wrap">
     {#if !sel}
@@ -407,6 +441,8 @@
           {/if}
           {#if aiMsg}<div class="notice">{aiMsg}</div>{/if}
           <button class="btn-ai" on:click={buatSummary} disabled={aiLoading}>{aiLoading ? "Menyusun…" : "✨ Buat Summary AI"}</button>
+          {#if pdfMsg}<div class="notice">{pdfMsg}</div>{/if}
+          <button class="btn-pdf" on:click={unduhPdf} disabled={pdfLoading}><span class="material-symbols-outlined">picture_as_pdf</span>{pdfLoading ? "Mengunduh…" : "Unduh PDF Infografis"}</button>
         </div>
       </section>
 
@@ -492,6 +528,9 @@
   .back-link { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: #326740; font-weight: 700; font-size: 14px; cursor: pointer; padding: 0; }
   .btn-ai { width: 100%; min-height: 52px; border: none; border-radius: 12px; background: #21452b; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
   .btn-ai:disabled { opacity: .6; }
+  .btn-pdf { width: 100%; min-height: 52px; margin-top: 8px; border: 1px solid #a22a36; border-radius: 12px; background: #fff; color: #a22a36; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; }
+  .btn-pdf:disabled { opacity: .6; }
+  .btn-pdf .material-symbols-outlined { font-size: 21px; }
   .detail { background: #f4f0f3; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
   .detail p { margin: 0 !important; font-size: 13.5px !important; }
   .detail a { color: #326740; font-weight: 700; }

@@ -3,6 +3,7 @@
   import { onMount, onDestroy } from "svelte";
   import L from "leaflet";
   import { apiFetch } from "../js/api.js";
+  import KebunSearch from "../components/KebunSearch.svelte";
   function go(t) { window.dispatchEvent(new CustomEvent("pt:tab", { detail: t })); }
   function backHandler() { go("kebun"); return true; }
   $: if (typeof window !== "undefined") window.__ptBack = backHandler;
@@ -40,6 +41,7 @@
 <Page>
   <div class="pt-header">
     <div class="pt-brand"><button class="pt-back" on:click={() => go("kebun")} aria-label="Kembali"><span class="material-symbols-outlined">arrow_back</span></button><span class="logo material-symbols-outlined">forest</span><span>PalmTrack BOD</span></div>
+    <KebunSearch />
   </div>
   <div class="pt-wrap">
     <section class="pt-greet">
