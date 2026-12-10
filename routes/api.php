@@ -36,6 +36,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'showSummary']);
     Route::post('/kebun/{id}/summary', [\App\Http\Controllers\Api\KebunController::class, 'storeSummary']);
     Route::get('/kebun/{id}/pdf', [\App\Http\Controllers\Api\KebunController::class, 'exportPdf'])->whereNumber('id');
+    Route::get('/buku-pintar/dashboard', [\App\Http\Controllers\Api\BukuPintarController::class, 'dashboard']);
+    Route::get('/karyawan', [\App\Http\Controllers\Api\BukuPintarController::class, 'karyawan']);
+    Route::get('/karyawan-summary', [\App\Http\Controllers\Api\BukuPintarController::class, 'karyawanSummary']);
+    Route::get('/karyawan/{id}', [\App\Http\Controllers\Api\BukuPintarController::class, 'karyawanShow'])->whereNumber('id');
+    Route::get('/struktur', [\App\Http\Controllers\Api\BukuPintarController::class, 'struktur']);
+    Route::get('/divisi', [\App\Http\Controllers\Api\BukuPintarController::class, 'divisi']);
+    Route::get('/jabatan', [\App\Http\Controllers\Api\BukuPintarController::class, 'jabatan']);
+    Route::get('/peraturan', [\App\Http\Controllers\Api\BukuPintarController::class, 'peraturan']);
     Route::get('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'index']);
     Route::post('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'store']);
     Route::put('/masalah/{id}', [\App\Http\Controllers\Api\MasalahController::class, 'update']);
