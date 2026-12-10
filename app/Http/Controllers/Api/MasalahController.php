@@ -104,6 +104,8 @@ class MasalahController extends Controller
                 'terakhir' => $a->terakhir ?? null,
                 'pt' => $k?->hasPt?->pt_nama,
                 'distrik' => $k?->hasDistrik?->distrik_nama,
+                'distrik_kode' => $k?->hasDistrik?->distrik_kode,
+                'region' => $k?->hasDistrik?->distrik_keterangan,
                 'kabupaten' => $k?->kebun_kabupaten,
                 'luas_dikelola' => $k?->kebun_luas_dikelola,
                 'total_areal' => $k?->kebun_total_areal,

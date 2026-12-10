@@ -16,6 +16,21 @@ class BukuPintarController extends Controller
 {
     private function userRow(User $u): array
     {
+        $kebuns = $u->hasKebunList->map(fn ($k) => [
+            'id' => $k->kebun_id,
+            'kebun_nama' => $k->kebun_nama,
+            'nama' => $k->kebun_nama,
+            'distrik' => $k->hasDistrik?->distrik_nama,
+            'distrik_kode' => $k->hasDistrik?->distrik_kode,
+            'region' => $k->hasDistrik?->distrik_keterangan,
+            'pt' => $k->hasPt?->pt_nama,
+            'kabupaten' => $k->kebun_kabupaten,
+        ])->values();
+        $distriks = $kebuns->map(fn ($k) => array_filter([
+            'nama' => $k['distrik'], 'kode' => $k['distrik_kode'], 'region' => $k['region'],
+        ]))->filter()->unique('nama')->values()->all();
+        $pts = $kebuns->pluck('pt')->filter()->unique()->values()->all();
+
         return [
             'id' => $u->id,
             'nama' => $u->name,
@@ -35,14 +50,19 @@ class BukuPintarController extends Controller
             'usia' => $u->usia,
             'avatar_url' => $u->avatar_url ?: null,
             'unit' => $u->hasKebunList->pluck('kebun_nama')->join(', '),
-            'kebun_list' => $u->hasKebunList->map(fn ($k) => ['id' => $k->kebun_id, 'kebun_nama' => $k->kebun_nama, 'nama' => $k->kebun_nama])->values()->all(),
+            'kebun_list' => $kebuns->all(),
+            'distrik_list' => $distriks,
+            'distrik' => collect($distriks)->pluck('nama')->join(', ') ?: null,
+            'region' => collect($distriks)->pluck('region')->filter()->unique()->join('; ') ?: null,
+            'pt_list' => $pts,
+            'pt' => implode(', ', $pts) ?: null,
         ];
     }
 
     /** GET /api/karyawan — ringan untuk HP (search, filter jabatan/status) */
     public function karyawan(Request $request): JsonResponse
     {
-        $q = User::with(['hasJabatan.hasDivisi', 'hasKebunList'])->orderBy('name');
+        $q = User::with(['hasJabatan.hasDivisi', 'hasKebunList.hasDistrik', 'hasKebunList.hasPt'])->orderBy('name');
         if ($request->filled('q')) {
             $s = '%'.$request->input('q').'%';
             $q->where(fn ($w) => $w->where('name', 'like', $s)->orWhere('nik', 'like', $s)->orWhere('jabatan', 'like', $s)->orWhere('phone', 'like', $s));
@@ -63,7 +83,7 @@ class BukuPintarController extends Controller
     /** GET /api/karyawan/{id} */
     public function karyawanShow(int $id): JsonResponse
     {
-        $u = User::with(['hasJabatan.hasDivisi', 'hasKebunList'])->findOrFail($id);
+        $u = User::with(['hasJabatan.hasDivisi', 'hasKebunList.hasDistrik', 'hasKebunList.hasPt'])->findOrFail($id);
 
         return response()->json(['data' => $this->userRow($u)]);
     }
@@ -139,6 +159,24 @@ class BukuPintarController extends Controller
             'status' => $d->kms_document_status,
             'halaman' => $d->kms_document_jumlah_halaman,
             'divisi' => $d->hasDivisis?->map(fn ($v) => $v->divisi_nama)->values()->all() ?? [],
+        ]);
+
+        return response()->json(['data' => $rows]);
+    }
+
+    /** GET /api/agenda — daftar agenda/informasi aktif untuk Beranda HP */
+    public function agenda(): JsonResponse
+    {
+        $rows = Agenda::aktif()->orderBy('agenda_urutan')->orderBy('agenda_tanggal')->limit(50)->get()->map(fn ($a) => [
+            'id' => $a->agenda_id,
+            'judul' => $a->agenda_judul,
+            'deskripsi' => $a->agenda_deskripsi,
+            'hari' => $a->agenda_hari,
+            'tanggal' => $a->agenda_tanggal?->toDateString(),
+            'jam' => $a->agenda_jam,
+            'tempat' => $a->agenda_tempat,
+            'tag' => $a->agenda_tag,
+            'icon' => $a->agenda_icon ?: 'event',
         ]);
 
         return response()->json(['data' => $rows]);

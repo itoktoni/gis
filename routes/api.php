@@ -44,6 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/divisi', [\App\Http\Controllers\Api\BukuPintarController::class, 'divisi']);
     Route::get('/jabatan', [\App\Http\Controllers\Api\BukuPintarController::class, 'jabatan']);
     Route::get('/peraturan', [\App\Http\Controllers\Api\BukuPintarController::class, 'peraturan']);
+    Route::get('/agenda', [\App\Http\Controllers\Api\BukuPintarController::class, 'agenda']);
     Route::get('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'index']);
     Route::post('/masalah', [\App\Http\Controllers\Api\MasalahController::class, 'store']);
     Route::put('/masalah/{id}', [\App\Http\Controllers\Api\MasalahController::class, 'update']);

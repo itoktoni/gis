@@ -91,6 +91,7 @@ return [
             'items' => [
                 ['route' => 'jabatan.getChart', 'icon' => 'account_tree', 'label' => 'Struktur Organisasi', 'match' => ['jabatan.getChart']],
                 ['route' => 'jabatan.getTable', 'icon' => 'badge', 'label' => 'Jabatan', 'match' => ['jabatan.getTable', 'jabatan.getCreate', 'jabatan.getUpdate', 'jabatan.getDelete']],
+                ['route' => 'agenda.getTable', 'icon' => 'event', 'label' => 'Agenda & Informasi', 'match' => ['agenda.*']],
             ],
         ],
         // [

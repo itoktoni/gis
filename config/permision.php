@@ -31,6 +31,7 @@ $allModules = [
     'distrik',
     'blok',
     'jabatan',
+    'agenda',
     'vendor',
     'divisi',
     'voucher',
