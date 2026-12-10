@@ -259,7 +259,7 @@ class SuratController extends Controller
         if ($request->filled('surat_nomor')) {
             $typed = trim($request->input('surat_nomor'));
             $parsed = $nomor->parseNomor($typed);
-            if ($parsed && $nomor->nomorExists($typed)) {
+            if ($parsed && $parsed['n'] !== null && $nomor->nomorExists($typed)) {
                 $n = $parsed['n'];
                 $guard = 0;
                 do {

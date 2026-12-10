@@ -199,7 +199,7 @@ class CheckinReportController extends Controller
         $kop = \App\Services\ReportKopService::make('REPORT ABSEN', $request->only([
             'from', 'to', 'user_id', 'status', 'jenis',
         ]));
-        $kop['filterTitle'] = trim(($kop['filterTitle'] ?? '').' • Target '.config('absensi.daily_target', 3).'x/hari kerja (Sabtu/Minggu tidak dihitung)', ' •');
+        $kop['filterTitle'] = trim(($kop['filterTitle'] ?? '').' • Target '.config('absensi.daily_target', 3).'x/hari kerja', ' •');
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOptions([
                 'isRemoteEnabled' => true,
@@ -274,7 +274,7 @@ class CheckinReportController extends Controller
         return response()->streamDownload(function () use ($request) {
             echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">';
             echo '<head><meta charset="UTF-8"></head><body>';
-            echo '<h3>SUMMARY ABSEN (Target '.(int) config('absensi.daily_target', 3).'x/hari kerja, Sabtu/Minggu tidak dihitung)</h3>';
+            echo '<h3>SUMMARY ABSEN (Target '.(int) config('absensi.daily_target', 3).'x/hari kerja)</h3>';
             echo '<table border="1"><thead><tr>'
                 .'<th>No.</th><th>Karyawan</th><th>Total Check-In</th><th>Checkin</th><th>Kunjungan</th><th>Valid</th>'
                 .'<th>Di Luar Jangkauan</th><th>Palsu</th><th>Hari Hadir</th><th>Hari Penuh</th><th>% Valid</th>'

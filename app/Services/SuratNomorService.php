@@ -96,26 +96,43 @@ class SuratNomorService
     }
 
     /**
-     * Urai nomor SPPD "292-1/AST/..." -> ['base' => 292, 'n' => 1].
+     * Urai nomor SPPD lama "292-1/AST/..." -> ['base' => 292, 'n' => 1],
+     * atau format baru "X5GR1012/SPPD/9CRO/APN/XII/2026"
+     * -> ['base' => 'X5GR1012', 'n' => null].
      * null bila bukan format SPPD.
      */
     public function parseNomor(?string $nomor): ?array
     {
-        if (preg_match('/^(\d+)-(\d+)\//', trim((string) $nomor), $m)) {
+        $nomor = trim((string) $nomor);
+        if (preg_match('/^(\d+)-(\d+)\//', $nomor, $m)) {
             return ['base' => (int) $m[1], 'n' => (int) $m[2]];
+        }
+        // Format baru: {acak}{ddmm}/SPPD/... (acak 4 char + 4-8 digit tanggal, tanpa strip)
+        // + kompatibel mundur dengan format lama ber-strip.
+        if (preg_match('/^([A-Z0-9]{4}\d{4,8}|\d{4,8}-[A-Z0-9]{4})\/SPPD\//i', $nomor, $m)) {
+            return ['base' => strtoupper($m[1]), 'n' => null];
         }
 
         return null;
     }
 
-    /** Susun nomor SPPD dari komponennya. */
-    public function buildNomor(int $base, int $n, string $kodeDivisi, string $tanggal): string
+    /** Susun nomor SPPD dari komponennya. Tengah dikunci: /SPPD/9CRO/APN/XII/{tahun}. */
+    public function buildNomor(int|string $base, ?int $n, string $kodeDivisi, string $tanggal): string
     {
         $date = Carbon::parse($tanggal);
 
+        // Format baru: base "XXXXddmm" (atau lama "ddmm-XXXX"/"ddmmyyyy-XXXX") -> langsung rangkai lengkap.
+        if (is_string($base) && preg_match('/^([A-Z0-9]{4}\d{4,8}|\d{4,8}-[A-Z0-9]{4})$/i', trim($base))) {
+            return sprintf(
+                '%s/SPPD/9CRO/APN/XII/%s',
+                strtoupper(trim($base)),
+                $date->format('Y')
+            );
+        }
+
         return sprintf(
             '%d-%d/%s/SPPD/APN/%s/%s',
-            $base, $n, ($kodeDivisi ?: 'UMUM'),
+            (int) $base, (int) $n, ($kodeDivisi ?: 'UMUM'),
             self::ROMAWI[(int) $date->format('n')],
             $date->format('Y')
         );
@@ -130,20 +147,24 @@ class SuratNomorService
     }
 
     /**
-     * Nomor SPPD: {ddmmyyyy}-{4 kode acak huruf+angka}
-     * Contoh: 08122026-X5K4
-     * - prefix = tanggal surat (d/m/Y tanpa pemisah)
-     * - suffix = 4 karakter acak A-Z0-9, dijamin unik di tabel surat
+     * Nomor SPPD (tengah dikunci): {4 kode acak}{ddmm}/SPPD/9CRO/APN/XII/{tahun}
+     * Contoh: X5GR1012/SPPD/9CRO/APN/XII/2026
+     * Hanya kode awal (acak + ddmm) dan tahun belakang yang berubah.
      */
     public function generateSppd(?string $kodeDivisi, string $tanggal): array
     {
         $date = Carbon::parse($tanggal);
 
         return DB::transaction(function () use ($date) {
-            $prefix = $date->format('dmY');
+            $prefix = $date->format('dm');
             $guard = 0;
             do {
-                $nomor = $prefix.'-'.$this->randomSuffix();
+                $base = $this->randomSuffix().$prefix;
+                $nomor = sprintf(
+                    '%s/SPPD/9CRO/APN/XII/%s',
+                    $base,
+                    $date->format('Y')
+                );
                 $guard++;
             } while ($this->nomorExists($nomor) && $guard < 100);
 
@@ -151,7 +172,7 @@ class SuratNomorService
                 ->whereYear('surat_tanggal', $date->format('Y'))
                 ->count() + 1;
 
-            return ['nomor' => $nomor, 'urut' => $n, 'base' => null, 'n' => $n, 'ref' => null];
+            return ['nomor' => $nomor, 'urut' => $n, 'base' => $base, 'n' => $n, 'ref' => null];
         });
     }
 

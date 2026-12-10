@@ -6,7 +6,7 @@
 <body onload="window.print()">
 @php
     $judul = 'REPORT ABSEN';
-    $targetInfo = 'Target '.config('absensi.daily_target', 3).'x/hari kerja (Sabtu/Minggu tidak dihitung)';
+    $targetInfo = 'Target '.config('absensi.daily_target', 3).'x/hari kerja';
     $filterTitle = (request('from') ? 'Periode: '.request('from').' s/d '.request('to') : 'Semua Data (200 terbaru)').' • '.$targetInfo;
 @endphp
 @include('partials.report-kop', ['judul' => $judul, 'filterTitle' => $filterTitle])
