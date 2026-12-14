@@ -37,6 +37,7 @@ $allModules = [
     'voucher',
     'voucher-status',
     'masalah',
+    'masalah-report',
     'cuti',
     'cuti-report',
     'lhp',
@@ -61,7 +62,7 @@ $allow = [
     'tanaman' => ['dashboard', 'lhp', 'lhp-report', 'kunjungan', 'checkin-report', 'blok'],
     'finance' => ['dashboard', 'voucher', 'voucher-status', 'vendor', 'sppd'],
     'sekretaris' => ['dashboard', 'surat', 'sppd', 'surat-template'],
-    'distrik' => ['dashboard', 'kebun', 'blok', 'lhp', 'lhp-report', 'masalah', 'kunjungan', 'checkin-report'],
+    'distrik' => ['dashboard', 'kebun', 'blok', 'lhp', 'lhp-report', 'masalah', 'masalah-report', 'kunjungan', 'checkin-report'],
 ];
 
 $restrict = [];

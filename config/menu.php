@@ -50,6 +50,7 @@ return [
             'label' => 'Monitoring',
             'items' => [
                 ['route' => 'masalah.getTable', 'icon' => 'report_problem', 'label' => 'Permasalahan', 'match' => ['masalah.*']],
+                ['route' => 'masalah-report.getTable', 'icon' => 'summarize', 'label' => 'Report Permasalahan', 'match' => ['masalah-report.*']],
                 ['route' => 'cuti.getTable', 'icon' => 'event_available', 'label' => 'Pengajuan Cuti', 'match' => ['cuti.*']],
                 ['route' => 'cuti-report.getTable', 'icon' => 'summarize', 'label' => 'Report Cuti', 'match' => ['cuti-report.*']],
             ],

@@ -63,6 +63,8 @@ Route::middleware(['auth', 'access'])->group(function () {
 
     Route::auto('/masalah', 'MasalahController', ['name' => 'masalah']);
 
+    Route::auto('/masalah-report', 'MasalahReportController', ['name' => 'masalah-report', 'only' => ['getTable', 'getPrint', 'getExportExcel']]);
+
     Route::auto('/cuti', 'CutiController', ['name' => 'cuti']);
 
     Route::auto('/cuti-report', 'CutiReportController', ['name' => 'cuti-report', 'only' => ['getTable', 'getPrint', 'getExportExcel']]);
