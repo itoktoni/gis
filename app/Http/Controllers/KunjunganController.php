@@ -69,7 +69,10 @@ class KunjunganController extends Controller
     protected function applyDefaultOrder($query): void
     {
         if (! request()->input('sort.0')) {
-            $query->orderByDesc('kunjungan_tanggal');
+            // Jangan order by kunjungan_tanggal: kolom nullable (titik permanen
+            // tanggalnya NULL) membuat cursorPaginate crash "Illegal operator
+            // and value combination" saat pindah halaman.
+            $query->orderByDesc('created_at')->orderBy('kunjungan_id');
         }
     }
 

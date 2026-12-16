@@ -25,6 +25,9 @@ $denyActions = [
 // Semua prefix modul yang ada di routes/web.php.
 $allModules = [
     'dashboard',
+    'dashboard-kebun',
+    'display',
+    'validate',
     'user',
     'kebun',
     'pt',
@@ -56,9 +59,9 @@ $allModules = [
 ];
 
 // Modul yang BOLEH diakses per role fungsi.
-// Role "user" (Pengguna Biasa): hanya Dashboard + KMS + Report Check-In milik sendiri.
+// Role "user" (Pengguna Biasa): hanya Dashboard (versi checkin) + Report Check-In milik sendiri.
 $allow = [
-    'user' => ['dashboard', 'kms-document', 'checkin-report', 'sppd'],
+    'user' => ['dashboard', 'checkin-report'],
     'tanaman' => ['dashboard', 'lhp', 'lhp-report', 'kunjungan', 'checkin-report', 'blok'],
     'finance' => ['dashboard', 'voucher', 'voucher-status', 'vendor', 'sppd'],
     'sekretaris' => ['dashboard', 'surat', 'sppd', 'surat-template'],
@@ -74,10 +77,6 @@ $restrict['user']['kms-document'] = ['create', 'save', 'update', 'delete'];
 // tanpa tulis/hapus. Pembatasan "milik sendiri" ditegakkan di controller
 // (scope user_id) + getShow.
 $restrict['user']['checkin-report'] = ['create', 'save', 'update', 'delete'];
-
-// Pengguna Biasa di SPPD: buat + LPJ milik sendiri, tanpa hapus/verifikasi/bayar.
-// Pembatasan "milik sendiri" ditegakkan di controller (scope peserta) + findSppd/findPeserta.
-$restrict['user']['sppd'] = ['delete', 'verify', 'pay'];
 
 // Sekretaris: kelola SPPD + LPJ, tanpa verifikasi/bayar (ranah finance).
 $restrict['sekretaris']['sppd'] = ['verify', 'pay'];

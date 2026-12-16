@@ -129,8 +129,6 @@ return [
         ],
         'user' => [
             ['route' => 'dashboard', 'icon' => 'home', 'label' => 'Home'],
-            ['route' => 'kms-document.getTable', 'icon' => 'folder', 'label' => 'Dokumen'],
-            ['route' => 'kms-document.getChat', 'icon' => 'forum', 'label' => 'Tanya KMS'],
             ['route' => 'checkin-report.getTable', 'icon' => 'fact_check', 'label' => 'Laporan'],
         ],
         'tanaman' => [

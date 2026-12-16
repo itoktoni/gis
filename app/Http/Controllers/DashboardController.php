@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Charts\DashboardChart;
+use App\Models\Checkin;
 use App\Models\Kebun;
 use App\Models\Lhp;
 use App\Models\Notification;
@@ -14,6 +15,10 @@ class DashboardController extends Controller
 {
     public function __invoke(DashboardChart $chart)
     {
+        // Role "user": dashboard disederhanakan hanya untuk Report Check-In milik sendiri.
+        if ((auth()->user()->role ?? null) === 'user') {
+            return $this->checkinDashboard();
+        }
         $stats = [
             'total_users' => User::count(),
             'total_notifications' => Notification::count(),
@@ -77,5 +82,43 @@ class DashboardController extends Controller
         return view('dashboard', compact('stats', 'recentUsers', 'lhpStats', 'lhpPerKebun', 'lhpRecent', 'kebunMap', 'objekMap'))
             ->with('userChart', $chart->userRegistrations())
             ->with('notifChart', $chart->notificationStats());
+    }
+
+    /** Dashboard ringkas untuk role user: hanya ringkasan check-in milik sendiri. */
+    private function checkinDashboard()
+    {
+        $uid = auth()->id();
+        $today = Carbon::today()->toDateString();
+        $monthStart = Carbon::today()->startOfMonth()->toDateString();
+        $target = max(1, (int) config('absensi.daily_target', 3));
+
+        $base = Checkin::where('user_id', $uid);
+        $todayCount = (clone $base)->whereDate('created_at', $today)->count();
+        $todayValid = (clone $base)->whereDate('created_at', $today)->where('status', 'valid')->count();
+        $monthValid = (clone $base)->where('status', 'valid')->whereDate('created_at', '>=', $monthStart)->count();
+        $monthTotal = (clone $base)->whereDate('created_at', '>=', $monthStart)->count();
+        $recent = (clone $base)->latest('created_at')->limit(10)->get();
+
+        // Kehadiran per hari bulan ini (valid saja, akhir pekan dikecualikan).
+        $perHari = (clone $base)->where('status', 'valid')
+            ->whereDate('created_at', '>=', $monthStart)
+            ->selectRaw('DATE(created_at) as d, COUNT(*) as c')
+            ->groupBy(\Illuminate\Support\Facades\DB::raw('DATE(created_at)'))
+            ->pluck('c', 'd')
+            ->reject(fn ($c, $d) => Carbon::parse($d)->isWeekend());
+        $hariHadir = $perHari->count();
+        $hariPenuh = $perHari->filter(fn ($c) => (int) $c >= $target)->count();
+
+        return view('dashboard-checkin', [
+            'today' => $today,
+            'todayCount' => $todayCount,
+            'todayValid' => $todayValid,
+            'monthValid' => $monthValid,
+            'monthTotal' => $monthTotal,
+            'hariHadir' => $hariHadir,
+            'hariPenuh' => $hariPenuh,
+            'target' => $target,
+            'recent' => $recent,
+        ]);
     }
 }

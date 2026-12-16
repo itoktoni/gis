@@ -31,9 +31,10 @@
                 <a href="{{ moduleRoute('getPrint', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis'), 'distrik_id' => request('distrik_id'), 'kebun_id' => request('kebun_id')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">print</span> Print
                 </a>
-                <a href="{{ moduleRoute('getExportPdf', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis'), 'distrik_id' => request('distrik_id'), 'kebun_id' => request('kebun_id')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
+                {{-- Tombol PDF disembunyikan dari UI, function getExportPdf tetap tersedia via URL langsung. --}}
+                {{-- <a href="{{ moduleRoute('getExportPdf', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis'), 'distrik_id' => request('distrik_id'), 'kebun_id' => request('kebun_id')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">picture_as_pdf</span> PDF
-                </a>
+                </a> --}}
                 <a href="{{ moduleRoute('getExportExcel', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis'), 'distrik_id' => request('distrik_id'), 'kebun_id' => request('kebun_id')])) }}" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-all hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">download</span> Excel
                 </a>
