@@ -39,6 +39,21 @@ class MasalahController extends Controller
         return scopeKebun($this->model->with(['hasKebun.hasPt', 'hasKebun.hasDistrik']), 'masalah_id_kebun');
     }
 
+    public function getTable(GeneralRequest $request)
+    {
+        try {
+            $data = $this->getData()->cursorPaginate($request->input('per_page', 25))->withQueryString();
+        } catch (\UnexpectedValueException | \InvalidArgumentException $e) {
+            // Cursor basi/tidak cocok (mis. dibuat sebelum perubahan urutan) → halaman pertama.
+            return redirect()->route('masalah.getTable', $request->except(['cursor', 'page']));
+        }
+
+        return $this->views($this->template(), [
+            'data' => $data,
+            'fields' => $this->getFields(),
+        ]);
+    }
+
     protected function applyDefaultOrder($query): void
     {
         if (! request()->input('sort.0')) {
