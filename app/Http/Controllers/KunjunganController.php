@@ -66,6 +66,22 @@ class KunjunganController extends Controller
         return $this->model->with(['hasUser', 'hasUsers', 'hasObjek', 'hasKebun']);
     }
 
+    public function getTable(GeneralRequest $request)
+    {
+        try {
+            $data = $this->getData()->cursorPaginate($request->input('per_page', 25))->withQueryString();
+        } catch (\UnexpectedValueException | \InvalidArgumentException $e) {
+            // Cursor basi (dibuat sebelum perubahan urutan default) tidak cocok
+            // dengan order baru → buang cursor, mulai dari halaman pertama.
+            return redirect()->route('kunjungan.getTable', $request->except(['cursor', 'page']));
+        }
+
+        return $this->views($this->template(), [
+            'data' => $data,
+            'fields' => $this->getFields(),
+        ]);
+    }
+
     protected function applyDefaultOrder($query): void
     {
         if (! request()->input('sort.0')) {
