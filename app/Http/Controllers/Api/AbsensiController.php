@@ -7,7 +7,6 @@ use App\Models\Checkin;
 use App\Models\Kunjungan;
 use App\Models\Signature;
 use App\Services\CheckinService;
-use App\Services\CryptoService;
 use App\Services\ValidationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +16,6 @@ class AbsensiController extends Controller
     public function __construct(
         private CheckinService $checkinService,
         private ValidationService $validation,
-        private CryptoService $crypto,
     ) {}
 
     /**
@@ -27,15 +25,8 @@ class AbsensiController extends Controller
     public function secret(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (empty($user->checkin_secret)) {
-            $user->checkin_secret = bin2hex(random_bytes(32));
-            $user->save();
-        }
-        if (! $user->activeCryptoKey) {
-            $this->crypto->generateKeyPairForUser($user);
-        }
 
-        return response()->json(['checkin_secret' => $user->checkin_secret]);
+        return response()->json(['checkin_secret' => $this->checkinService->ensureSecretFor($user)]);
     }
 
     /**

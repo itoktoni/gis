@@ -8,6 +8,7 @@
     <meta name="apple-mobile-web-app-title" content="Check-In">
     <meta name="theme-color" content="#0b6b4a">
     <meta name="format-detection" content="telephone=no">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="apple-touch-icon" href="{{ asset('ci-web/icon-180.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('ci-web/icon.svg') }}">
     <link rel="manifest" href="{{ asset('ci-web/manifest.webmanifest') }}">

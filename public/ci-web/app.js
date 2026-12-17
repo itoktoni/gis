@@ -34,6 +34,11 @@
 
     const $ = (id) => document.getElementById(id);
 
+    function csrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.content : '';
+    }
+
     /* ------------------------------------------------------------------ */
     /* Util                                                                */
     /* ------------------------------------------------------------------ */
@@ -193,6 +198,40 @@
         } finally {
             setBusy(false);
         }
+    }
+
+    /**
+     * Pakai sesi web yang sudah ada (user login lewat halaman utama domain yang
+     * sama) untuk mendapat token API + checkin_secret — tanpa isi password lagi.
+     * Gagal (401/404) → form login biasa yang dipakai.
+     */
+    async function tryWebSession() {
+        const res = await fetch('/checkin-web/session', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken(),
+                Accept: 'application/json',
+            },
+            credentials: 'same-origin',
+        });
+        if (!res.ok) return false;
+
+        let data;
+        try {
+            data = await res.json();
+        } catch (_) {
+            return false;
+        }
+        if (!data.access_token || !data.checkin_secret || !data.user) return false;
+
+        token = data.access_token;
+        user = data.user;
+        secret = data.checkin_secret;
+        saveSession();
+        await enterApp();
+
+        return true;
     }
 
     async function enterApp() {
@@ -596,16 +635,36 @@
         });
         updateLocText();
 
-        if (token && user && secret) {
-            setBusy(true, 'Memulihkan sesi...');
-            try {
-                await api('/me');
-                await enterApp();
-            } catch (_) {
-                logout(true);
-            } finally {
-                setBusy(false);
+        setBusy(true, 'Menyiapkan sesi...');
+        try {
+            let ready = false;
+
+            // 1. Sesi tersimpan di HP (PWA / sudah pernah login di aplikasi ini).
+            if (token && user && secret) {
+                try {
+                    await api('/me');
+                    await enterApp();
+                    ready = true;
+                } catch (_) {
+                    logout(true);
+                }
             }
+
+            // 2. Belum punya token — coba pakai sesi web domain yang sama.
+            if (! ready) {
+                try {
+                    ready = await tryWebSession();
+                } catch (_) {
+                    // tidak ada sesi web → pakai form login
+                }
+            }
+
+            if (! ready) {
+                $('loginScreen').classList.remove('hidden');
+                setStatus('');
+            }
+        } finally {
+            setBusy(false);
         }
     });
 })();

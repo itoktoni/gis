@@ -19,6 +19,23 @@ class CheckinService
     ) {}
 
     /**
+     * Pastikan user punya checkin_secret + active RSA key, lalu kembalikan secret.
+     * Dipakai bersama oleh endpoint API /secret dan jembatan sesi web check-in.
+     */
+    public function ensureSecretFor(User $user): string
+    {
+        if (empty($user->checkin_secret)) {
+            $user->checkin_secret = bin2hex(random_bytes(32));
+            $user->save();
+        }
+        if (! $user->activeCryptoKey) {
+            $this->crypto->generateKeyPairForUser($user);
+        }
+
+        return $user->checkin_secret;
+    }
+
+    /**
      * @param string $jpegBytes  bytes foto asli dari HP
      * @param bool $preframed    true = template sudah ditempel di HP, server tidak membingkai lagi
      * @return array{bytes, content_hash, embedded_signature, expired_at}

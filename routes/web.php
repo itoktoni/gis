@@ -45,6 +45,34 @@ Route::post('/validate', [ValidateController::class, 'verify'])->name('validate.
 // nginx mengira itu direktori dan membalas 301 → 403 (directory index forbidden).
 // Aset ada di public/ci-web/, URL-nya /checkin-web.
 Route::get('/checkin-web', fn () => view('checkin-ios'))->name('checkin.ios');
+
+// Jembatan sesi web → API. Kalau user sudah login di domain yang sama,
+// halaman check-in tidak perlu meminta email/password lagi: token API &
+// checkin_secret diambil dari sesi web yang sudah ada.
+// Tidak pakai middleware auth supaya bisa membalas JSON 401 (bukan redirect HTML).
+Route::post('/checkin-web/session', function (Request $request) {
+    if (! Auth::check()) {
+        return response()->json(['message' => 'Belum ada sesi web.'], 401);
+    }
+
+    $user = Auth::user();
+    $checkinSecret = app(\App\Services\CheckinService::class)->ensureSecretFor($user);
+
+    return response()->json([
+        'access_token' => $user->createToken('checkin-web')->plainTextToken,
+        'user' => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'role' => $user->role,
+            'kebun' => $user->hasKebun?->kebun_nama,
+            'distrik' => $user->hasDistrik?->distrik_nama,
+            'distrik_id' => $user->user_id_distrik,
+            'kebun_id' => $user->user_id_kebun,
+        ],
+        'checkin_secret' => $checkinSecret,
+    ]);
+});
+
 Route::redirect('/checkin', '/checkin-web')->name('checkin');
 Route::redirect('/checkin-ios', '/checkin-web'); // alias lama
 

@@ -12,8 +12,14 @@ Akses: **`/checkin-web`** (alias: `/checkin`, `/checkin-ios`). Halaman ini insta
 
 ## Alur teknis
 
-1. Login: `POST /api/login` → simpan `access_token` + `user` di `localStorage`.
+1. Sesi: kalau user **sudah login di domain yang sama**, halaman otomatis memakai
+   sesi web lewat `POST /checkin-web/session` (CSRF token dari `<meta name="csrf-token">`)
+   untuk mendapat `access_token` + `checkin_secret` — **tanpa isi password lagi**.
+   Kalau belum ada sesi (mis. PWA dibuka langsung dari home screen), form login
+   `POST /api/login` dipakai sebagai fallback.
 2. Ambil secret: `GET /api/absensi/secret` → `checkin_secret` (sama seperti Android saat login).
+   Logika pembuatan secret + RSA key ada di `CheckinService::ensureSecretFor()`, dipakai
+   bersama oleh endpoint API dan jembatan sesi web.
 3. Ambil titik kunjungan: `GET /api/absensi/kunjungan`.
 4. GPS: `navigator.geolocation.getCurrentPosition` (`enableHighAccuracy`, `maximumAge: 0`).
 5. Kamera: `<input type="file" accept="image/*" capture="environment">`.
