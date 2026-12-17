@@ -46,10 +46,18 @@ Route::post('/validate', [ValidateController::class, 'verify'])->name('validate.
 // Aset ada di public/ci-web/, URL-nya /checkin-web.
 Route::get('/checkin-web', function (Request $request) {
     // Check-in via web adalah fallback iOS (tidak ada app native karena tidak ada Mac).
-    // Android WAJIB memakai APK — halaman ini tidak boleh dipakai di Android.
-    $isAndroid = preg_match('/android/i', $request->userAgent() ?? '') === 1;
+    // Hanya iPhone/iPad yang boleh — Android wajib pakai APK, desktop juga ditolak.
+    $ua = $request->userAgent() ?? '';
 
-    return view($isAndroid ? 'checkin-ios-blocked' : 'checkin-ios');
+    // iPadOS mode desktop melaporkan UA "Macintosh"; client hint Sec-CH-UA-Mobile
+    // dipakai untuk tetap mengenalinya sebagai perangkat iOS.
+    $isIpadDesktopMode = str_contains($ua, 'Macintosh')
+        && $request->header('Sec-CH-UA-Platform') === '"macOS"'
+        && $request->header('Sec-CH-UA-Mobile') === '?1';
+
+    $isIos = preg_match('/(iphone|ipad|ipod)/i', $ua) === 1 || $isIpadDesktopMode;
+
+    return view($isIos ? 'checkin-ios' : 'checkin-ios-blocked');
 })->name('checkin.ios');
 
 // Jembatan sesi web → API. Kalau user sudah login di domain yang sama,

@@ -5,10 +5,18 @@ Akses: **`/checkin-web`** (alias: `/checkin`, `/checkin-ios`). Halaman ini insta
 
 ## Pembatasan perangkat
 
-`/checkin-web` dicek di server lewat User-Agent: **Android ditolak** dan mendapat
-halaman `checkin-ios-blocked.blade.php` (link unduh APK). iPhone/iPad tetap masuk,
-desktop sengaja dibolehkan untuk keperluan admin/testing. Kalau mau desktop juga
-ditolak, ubah `$isAndroid` di `routes/web.php` menjadi "bukan iOS".
+`/checkin-web` dicek di server lewat User-Agent: **hanya iPhone/iPad yang boleh**.
+Android, desktop, dan perangkat lain mendapat `checkin-ios-blocked.blade.php`
+(berisi link unduh APK). iPadOS mode-desktop dikenali lewat client hint
+`Sec-CH-UA-Mobile: ?1` + `Sec-CH-UA-Platform: "macOS"`.
+
+Link APK bisa diisi URL eksternal (mis. MediaFire) lewat `.env`:
+```
+APK_DOWNLOAD_URL=https://www.mediafire.com/file/xxxx/apn-monitoring.apk
+```
+atau lewat form `/apk-update` → kolom **Link Download APK (MediaFire)**. Nilainya
+dipakai di tiga tempat: halaman blocked, form admin, dan `GET /api/app/version`
+(auto-update di Android). Kosongkan untuk pakai file lokal `public/apk/`.
 
 ## Kenapa ada
 

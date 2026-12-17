@@ -19,6 +19,7 @@ class ApkUpdateController extends Controller
             'version_name' => '1.2.0',
             'changelog' => '',
             'force' => false,
+            'download_url' => config('absensi.apk_download_url', ''),
         ];
 
         if (Storage::exists(self::JSON_PATH)) {
@@ -55,6 +56,7 @@ class ApkUpdateController extends Controller
             'changelog' => 'nullable|string|max:2000',
             'force' => 'nullable|boolean',
             'apk' => 'nullable|file|extensions:apk|max:102400',
+            'download_url' => 'nullable|url|max:500',
         ], [
             'version_code.min' => 'Version code harus lebih dari '.$current['version_code'].' (versi saat ini).',
         ]);
@@ -71,6 +73,7 @@ class ApkUpdateController extends Controller
             'version_name' => $data['version_name'],
             'changelog' => $data['changelog'] ?? '',
             'force' => (bool) ($data['force'] ?? false),
+            'download_url' => $data['download_url'] ?? '',
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
         return redirect()->route('apk-update')->with('success', TOAST_SUCCESS);
@@ -79,8 +82,11 @@ class ApkUpdateController extends Controller
     /** GET /api/app/version (publik, tanpa login) — dibaca aplikasi Android. */
     public function version()
     {
-        return response()->json(array_merge(self::current(), [
-            'apk_url' => url('apk/apn-monitoring.apk'),
+        $current = self::current();
+
+        return response()->json(array_merge($current, [
+            // MediaFire / URL eksternal lebih diutamakan; kosong → file lokal.
+            'apk_url' => $current['download_url'] ?: url('apk/apn-monitoring.apk'),
         ]));
     }
 }

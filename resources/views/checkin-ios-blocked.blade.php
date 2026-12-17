@@ -27,12 +27,16 @@
             karena aplikasi native tidak bisa di-build tanpa Mac.
         </p>
         <p class="hint">
-            Anda membuka halaman ini dari <b>Android</b>. Silakan gunakan
-            <b>aplikasi APN Monitoring</b> yang sudah tersedia untuk check-in,
-            agar foto &amp; lokasi diverifikasi dengan deteksi anti-palsu yang lengkap.
+            Perangkat Anda tidak termasuk iOS. Silakan gunakan <b>iPhone / iPad</b>,
+            atau untuk Android gunakan <b>aplikasi APN Monitoring</b> agar foto &amp;
+            lokasi diverifikasi dengan deteksi anti-palsu yang lengkap.
         </p>
 
-        <a href="{{ url('apk/apn-monitoring.apk') }}" class="btn btn-primary" style="display:block;text-decoration:none;text-align:center">
+        @php
+            $apkInfo = \App\Http\Controllers\ApkUpdateController::current();
+            $apkUrl = $apkInfo['download_url'] ?: url('apk/apn-monitoring.apk');
+        @endphp
+        <a href="{{ $apkUrl }}" target="_blank" rel="noopener" class="btn btn-primary" style="display:block;text-decoration:none;text-align:center">
             Unduh Aplikasi Android (.apk)
         </a>
 

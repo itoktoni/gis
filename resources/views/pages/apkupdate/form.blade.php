@@ -13,7 +13,7 @@
                 <span class="ml-2 rounded-full bg-error/10 text-error px-2 py-0.5 text-xs font-bold">WAJIB UPDATE</span>
                 @endif
                 <p class="text-on-surface-variant mt-1 whitespace-pre-line">{{ $info['changelog'] ?: '—' }}</p>
-                <a href="{{ url('apk/apn-monitoring.apk') }}" class="text-primary text-xs font-semibold mt-1 inline-block">Unduh APK saat ini</a>
+                <a href="{{ $info['download_url'] ?: url('apk/apn-monitoring.apk') }}" target="_blank" rel="noopener" class="text-primary text-xs font-semibold mt-1 inline-block">Unduh APK saat ini</a>
             </div>
         </x-card>
 
@@ -24,6 +24,9 @@
             <x-input col="6" name="version_name" label="Version Name"
                 :value="old('version_name', $info['version_name'])"
                 helper="Mis. 1.3.0." />
+            <x-input col="12" name="download_url" label="Link Download APK (MediaFire)"
+                :value="old('download_url', $info['download_url'])"
+                helper="Isi link MediaFire bila APK tidak disimpan di server. Kosongkan untuk pakai file lokal." />
             <x-textarea col="12" name="changelog" label="Changelog"
                 :value="old('changelog')"
                 helper="Tampil di popup update HP." />

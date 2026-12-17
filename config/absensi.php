@@ -42,6 +42,19 @@ return [
     'daily_target' => env('ABSEN_DAILY_TARGET', env('REMINDER_MAX_PER_DAY', 3)),
 
     /*
+    |--------------------------------------------------------------------------
+    | Link unduh APK — boleh eksternal (mis. MediaFire)
+    |--------------------------------------------------------------------------
+    | Dipakai oleh:
+    |   - halaman "khusus iOS" (tombol unduh APK untuk Android)
+    |   - form admin /apk-update
+    |   - GET /api/app/version yang dibaca aplikasi Android untuk auto-update
+    | Isi lewat .env: APK_DOWNLOAD_URL=https://www.mediafire.com/...
+    | Kosongkan untuk jatuh ke file lokal public/apk/apn-monitoring.apk.
+    */
+    'apk_download_url' => env('APK_DOWNLOAD_URL', ''),
+
+    /*
     /*
     |--------------------------------------------------------------------------
     | Pengingat check-in (notifikasi lokal Android)
