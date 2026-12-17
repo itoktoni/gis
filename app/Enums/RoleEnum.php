@@ -27,6 +27,8 @@ final class RoleEnum extends Enum
 
     const SDM = 'sdm';
 
+    const MANAGER_KEBUN = 'managerkebun';
+
     public static function getDescription(mixed $value): string
     {
         return match ($value) {
@@ -38,6 +40,7 @@ final class RoleEnum extends Enum
             self::SEKRETARIS => 'Sekretaris (Surat)',
             self::DISTRIK => 'Distrik (Kebun & LHP)',
             self::SDM => 'SDM (Verifikasi BBM)',
+            self::MANAGER_KEBUN => 'Manager Kebun',
             self::USER => 'Pengguna Biasa',
             default => parent::getDescription($value),
         };
