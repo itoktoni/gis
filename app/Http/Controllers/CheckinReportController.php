@@ -35,7 +35,7 @@ class CheckinReportController extends Controller
             'statusOptions' => [
                 'valid' => 'Valid',
                 'invalid' => 'Di Luar Jangkauan',
-                'fake' => 'Palsu',
+                'fake' => 'Tidak Valid',
             ],
             'jenisOptions' => [
                 'checkin' => 'Checkin',
@@ -154,6 +154,27 @@ class CheckinReportController extends Controller
         return $this->views($this->template(), [
             'summary' => $summary,
         ]);
+    }
+
+    /** Cetak ringkasan saja — kolom mengikuti halaman /summary. */
+    public function getPrintSummary(GeneralRequest $request)
+    {
+        set_time_limit(0);
+        if (! $request->filled('from') && ! $request->filled('to')) {
+            $request->merge([
+                'from' => now()->startOfMonth()->toDateString(),
+                'to' => now()->toDateString(),
+            ]);
+        }
+        $summary = $this->buildSummary($request);
+        $kop = \App\Services\ReportKopService::make('SUMMARY ABSEN', $request->only([
+            'from', 'to', 'user_id', 'status', 'jenis',
+        ]));
+
+        return view('pages.checkinreport.print-summary', array_merge([
+            'summary' => $summary,
+            'judul' => 'SUMMARY ABSEN',
+        ], $kop, \App\Services\ReportKopService::pdfImages()));
     }
 
     public function getPrint(GeneralRequest $request)
@@ -277,7 +298,7 @@ class CheckinReportController extends Controller
             echo '<h3>SUMMARY ABSEN (Target '.(int) config('absensi.daily_target', 3).'x/hari kerja)</h3>';
             echo '<table border="1"><thead><tr>'
                 .'<th>No.</th><th>Karyawan</th><th>Total Check-In</th><th>Checkin</th><th>Kunjungan</th><th>Valid</th>'
-                .'<th>Di Luar Jangkauan</th><th>Palsu</th><th>Hari Hadir</th><th>Hari Penuh</th><th>% Valid</th>'
+                .'<th>Di Luar Jangkauan</th><th>Tidak Valid</th><th>Hari Hadir</th><th>Hari Penuh</th><th>% Valid</th>'
                 .'</tr></thead><tbody>';
             $no = 0;
             foreach ($this->buildSummary($request) as $row) {

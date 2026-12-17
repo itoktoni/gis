@@ -15,7 +15,7 @@
                 <a href="{{ moduleRoute('getTable', ['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'jenis' => request('jenis')]) }}" wire:navigate class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">list</span> Detail
                 </a>
-                <a href="{{ moduleRoute('getPrint', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold hover:bg-surface-container">
+                <a href="{{ moduleRoute('getPrintSummary', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis')])) }}" target="_blank" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold hover:bg-surface-container">
                     <span class="material-symbols-outlined text-xl">print</span> Print
                 </a>
                 <a href="{{ moduleRoute('getExportExcel', array_filter(['from' => request('from'), 'to' => request('to'), 'user_id' => request('user_id'), 'status' => request('status'), 'jenis' => request('jenis')])) }}" class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-outline-variant px-4 text-sm font-semibold hover:bg-surface-container">
@@ -35,7 +35,7 @@
                 <th>Kunjungan</th>
                 <th>Valid</th>
                 <th>Luar Jangkauan</th>
-                <th>Palsu</th>
+                <th>Tidak Valid</th>
                 <th>Hari Hadir</th>
                 <th>% Valid</th>
             </x-slot:head>
@@ -72,7 +72,7 @@
                             <div class="rounded-lg bg-surface-container p-2"><div class="font-bold text-sm">{{ $row['kunjungan'] }}</div><div>Kunjungan</div></div>
                             <div class="rounded-lg bg-green-50 p-2"><div class="font-bold text-sm text-green-700">{{ $row['valid'] }}</div><div>Valid</div></div>
                             <div class="rounded-lg bg-amber-50 p-2"><div class="font-bold text-sm text-amber-700">{{ $row['invalid'] }}</div><div>Luar</div></div>
-                            <div class="rounded-lg bg-red-50 p-2"><div class="font-bold text-sm text-red-700">{{ $row['fake'] }}</div><div>Palsu</div></div>
+                            <div class="rounded-lg bg-red-50 p-2"><div class="font-bold text-sm text-red-700">{{ $row['fake'] }}</div><div>Tidak Valid</div></div>
                         </div>
                         <p class="text-xs">Hari hadir: <span class="font-semibold">{{ $row['hari_hadir'] }} hari</span> &middot; Valid: <span class="font-semibold">{{ $row['persen_valid'] }}%</span></p>
                     </div>

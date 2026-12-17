@@ -171,12 +171,22 @@ class AbsensiController extends Controller
             'kebun_id' => 'nullable|integer|exists:kebun,kebun_id',
         ]);
 
+        $user = $request->user();
+
+        // Dropdown HP kosong → pakai distrik/kebun yang tersimpan di master Users.
+        // Bila HP mengirim pilihan, nilai itulah yang dipakai.
+        if (empty($validated['distrik_id']) && $user->user_id_distrik) {
+            $validated['distrik_id'] = (int) $user->user_id_distrik;
+        }
+        if (empty($validated['kebun_id']) && $user->user_id_kebun) {
+            $validated['kebun_id'] = (int) $user->user_id_kebun;
+        }
+
         // Batasi kebun sesuai hak akses user (sama seperti form masalah HP).
         if (! empty($validated['kebun_id']) && allowedKebunIds() && ! in_array((int) $validated['kebun_id'], allowedKebunIds())) {
             return response()->json(['message' => 'Kebun tidak termasuk hak akses Anda.'], 422);
         }
 
-        $user = $request->user();
         $failures = [];
         $rangeFailures = [];
         $spoofFailures = [];

@@ -22,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * @mixin IdeHelperUser
  */
-#[Fillable(['name', 'email', 'nik', 'tanggal_lahir', 'tanggal_masuk', 'status_karyawan', 'kontrak_mulai', 'kontrak_selesai', 'password', 'role', 'jabatan', 'user_id_jabatan', 'phone', 'avatar', 'verified_at', 'checkin_secret', 'user_uang_harian', 'user_uang_makan', 'user_uang_penginapan'])]
+#[Fillable(['name', 'email', 'nik', 'tanggal_lahir', 'tanggal_masuk', 'status_karyawan', 'kontrak_mulai', 'kontrak_selesai', 'password', 'role', 'jabatan', 'user_id_jabatan', 'user_id_distrik', 'user_id_kebun', 'phone', 'avatar', 'verified_at', 'checkin_secret', 'user_uang_harian', 'user_uang_makan', 'user_uang_penginapan'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'checkin_secret'])]
 class User extends Authenticatable
 {
@@ -63,6 +63,8 @@ class User extends Authenticatable
         'phone' => 'Phone',
         'role' => 'Role',
         'jabatan' => 'Jabatan',
+        'user_id_distrik' => 'Distrik',
+        'user_id_kebun' => 'Kebun',
         'status_karyawan' => 'Status',
     ];
 
@@ -94,6 +96,8 @@ class User extends Authenticatable
             'role' => 'string',
             'jabatan' => 'nullable|string|max:100',
             'user_id_jabatan' => 'nullable|exists:jabatan,jabatan_id',
+            'user_id_distrik' => 'nullable|exists:distrik,distrik_id',
+            'user_id_kebun' => 'nullable|exists:kebun,kebun_id',
             'phone' => 'nullable|string|max:20',
             'user_uang_harian' => 'nullable|integer|min:0',
             'user_uang_makan' => 'nullable|integer|min:0',
@@ -153,6 +157,17 @@ class User extends Authenticatable
     public function hasJabatan()
     {
         return $this->belongsTo(Jabatan::class, 'user_id_jabatan', 'jabatan_id');
+    }
+
+    /** Distrik & kebun default user (fallback HP saat dropdown kosong). */
+    public function hasDistrik()
+    {
+        return $this->belongsTo(Distrik::class, 'user_id_distrik', 'distrik_id');
+    }
+
+    public function hasKebun()
+    {
+        return $this->belongsTo(Kebun::class, 'user_id_kebun', 'kebun_id');
     }
 
     /** Usia dalam tahun (null bila tanggal lahir kosong). */

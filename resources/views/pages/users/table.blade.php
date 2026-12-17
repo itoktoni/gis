@@ -26,6 +26,8 @@
             <x-slot:head>
                 <x-table-checkbox :model="$model" onchange="toggleAll(this)" />
                 <th>Actions</th>
+                <th>Distrik</th>
+                <th>Kebun</th>
                 @foreach ($model::$sortColumns as $column)
                 <x-table-sort field="{{ $column }}" label="{{ formatLabel($column) }}" :sortField="$sortField" :sortDir="$sortDir" />
                 @endforeach
@@ -36,6 +38,8 @@
                 <tr>
                     <x-table-row-checkbox :model="$model" :value="$table->field_primary" />
                     <x-table-action :model="$model" :id="$table->field_primary" />
+                    <td>{{ $table->hasDistrik?->distrik_kode ? $table->hasDistrik->distrik_kode.' - '.$table->hasDistrik->distrik_nama : ($table->hasDistrik?->distrik_nama ?? '-') }}</td>
+                    <td>{{ $table->hasKebun?->kebun_nama ?? '-' }}</td>
                     @foreach ($model::$sortColumns as $column)
                     <td>{{ $table->$column }}</td>
                     @endforeach
@@ -61,6 +65,14 @@
                             <div>
                                 <p class="text-[10px] text-on-surface-variant uppercase tracking-wide mb-0.5">Jabatan</p>
                                 <p class="text-xs font-medium text-on-surface">{{ $table->jabatan ?? '-' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-on-surface-variant uppercase tracking-wide mb-0.5">Distrik</p>
+                                <p class="text-xs font-medium text-on-surface">{{ $table->hasDistrik?->distrik_nama ?? '-' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-on-surface-variant uppercase tracking-wide mb-0.5">Kebun</p>
+                                <p class="text-xs font-medium text-on-surface">{{ $table->hasKebun?->kebun_nama ?? '-' }}</p>
                             </div>
                             <div>
                                 <p class="text-[10px] text-on-surface-variant uppercase tracking-wide mb-0.5">Role</p>

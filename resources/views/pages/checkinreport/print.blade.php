@@ -12,7 +12,7 @@
 @include('partials.report-kop', ['judul' => $judul, 'filterTitle' => $filterTitle])
 <h4>Summary per Karyawan</h4>
 <table class="data">
-<tr><th class="n">No</th><th>Karyawan</th><th class="n">Total</th><th class="n">Checkin</th><th class="n">Kunjungan</th><th class="n">Valid</th><th class="n">Luar Jangkauan</th><th class="n">Palsu</th><th class="n">Hari Hadir</th><th class="n">Hari Penuh</th><th class="n">% Valid</th></tr>
+<tr><th class="n">No</th><th>Karyawan</th><th class="n">Total</th><th class="n">Checkin</th><th class="n">Kunjungan</th><th class="n">Valid</th><th class="n">Luar Jangkauan</th><th class="n">Tidak Valid</th><th class="n">Hari Hadir</th><th class="n">Hari Penuh</th><th class="n">% Valid</th></tr>
 @foreach($summary as $i => $row)
 <tr><td class="n">{{ $i+1 }}</td><td>{{ $row['nama'] }}</td><td class="n">{{ $row['total'] }}</td><td class="n">{{ $row['checkin'] }}</td><td class="n">{{ $row['kunjungan'] }}</td><td class="n">{{ $row['valid'] }}</td><td class="n">{{ $row['invalid'] }}</td><td class="n">{{ $row['fake'] }}</td><td class="n">{{ $row['hari_hadir'] }}</td><td class="n">{{ $row['hari_penuh'] ?? '-' }}</td><td class="n">{{ $row['persen_valid'] }}%</td></tr>
 @endforeach

@@ -21,6 +21,7 @@ class UsersController extends Controller
             'role' => RoleEnum::getOptions(),
             'statusKaryawan' => \App\Enums\KaryawanStatusEnum::getOptions(),
             'kebunOptions' => \App\Models\Kebun::orderBy('kebun_nama')->pluck('kebun_nama', 'kebun_id')->all(),
+            'distrikOptions' => \App\Models\Distrik::getCodeOptions(),
             'jabatanOptions' => \App\Models\Jabatan::getCodeOptions(),
         ];
 
@@ -30,6 +31,10 @@ class UsersController extends Controller
     public function __construct(User $model)
     {
         $this->model = $model::getModel();
+        $this->relationFilters = [
+            'user_id_distrik' => ['hasDistrik', ['distrik_nama', 'distrik_kode']],
+            'user_id_kebun' => ['hasKebun', ['kebun_nama']],
+        ];
     }
 
     public function postCreate(GeneralRequest $request)

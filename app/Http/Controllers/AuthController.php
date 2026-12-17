@@ -16,6 +16,10 @@ class AuthController extends Controller
             'email' => $user->email,
             'phone' => $user->phone,
             'role' => $user->role,
+            'distrik_id' => $user->user_id_distrik,
+            'distrik' => $user->hasDistrik?->distrik_nama,
+            'kebun_id' => $user->user_id_kebun,
+            'kebun' => $user->hasKebun?->kebun_nama,
             'created_at' => $user->created_at?->toIso8601String(),
         ];
     }

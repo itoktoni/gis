@@ -71,7 +71,7 @@ $allow = [
     'finance' => ['dashboard', 'voucher', 'voucher-status', 'vendor', 'sppd'],
     'sekretaris' => ['dashboard', 'surat', 'sppd', 'surat-template'],
     'sdm' => ['dashboard', 'bbm-kendaraan', 'bbm-pengambilan', 'bbm-jatah', 'bbm-report', 'bbm-verifikasi', 'surat', 'sppd', 'surat-template'],
-    'managerkebun' => ['dashboard', 'checkin-report', 'validate', 'user'],
+    'managerkebun' => ['dashboard', 'checkin-report', 'validate'],
     'distrik' => ['dashboard', 'kebun', 'blok', 'lhp', 'lhp-report', 'masalah', 'masalah-report', 'kunjungan', 'checkin-report'],
 ];
 

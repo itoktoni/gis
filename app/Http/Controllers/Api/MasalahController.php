@@ -218,7 +218,7 @@ class MasalahController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $kebunRule = 'required|exists:kebun,kebun_id'.(allowedKebunIds() ? '|in:'.implode(',', allowedKebunIds()) : '');
+        $kebunRule = 'nullable|exists:kebun,kebun_id'.(allowedKebunIds() ? '|in:'.implode(',', allowedKebunIds()) : '');
         $data = $request->validate([
             'masalah_id_kebun' => $kebunRule,
             'masalah_tanggal' => 'nullable|date',
@@ -232,6 +232,18 @@ class MasalahController extends Controller
             'masalah_dokumen.*' => 'file|max:10240|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png',
             'masalah_link' => 'nullable|string',
         ]);
+
+        // HP tidak mengirim kebun → pakai kebun default dari master Users.
+        if (empty($data['masalah_id_kebun']) && $request->user()?->user_id_kebun) {
+            $kebunId = (int) $request->user()->user_id_kebun;
+            if (allowedKebunIds() && ! in_array($kebunId, allowedKebunIds())) {
+                return response()->json(['message' => 'Kebun tidak termasuk hak akses Anda.'], 422);
+            }
+            $data['masalah_id_kebun'] = $kebunId;
+        }
+        if (empty($data['masalah_id_kebun'])) {
+            return response()->json(['message' => 'Kebun wajib diisi.'], 422);
+        }
 
         $dok = $request->file('masalah_dokumen');
         if ($dok && ! is_array($dok)) {

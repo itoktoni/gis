@@ -170,7 +170,6 @@ return [
             ['route' => 'dashboard', 'icon' => 'home', 'label' => 'Home'],
             ['route' => 'checkin-report.getTable', 'icon' => 'fact_check', 'label' => 'Check-In'],
             ['route' => 'validate.form', 'icon' => 'verified', 'label' => 'Validasi'],
-            ['route' => 'user.getTable', 'icon' => 'manage_accounts', 'label' => 'User'],
         ],
     ],
 

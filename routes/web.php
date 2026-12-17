@@ -88,7 +88,7 @@ Route::middleware(['auth', 'access'])->group(function () {
 
     Route::auto('/kunjungan', 'KunjunganController', ['name' => 'kunjungan']);
 
-    Route::auto('/checkin-report', 'CheckinReportController', ['name' => 'checkin-report', 'only' => ['getTable', 'getShow', 'getSummary', 'getPrint', 'getExportPdf', 'getExportExcel', 'getDelete', 'postDelete']]);
+    Route::auto('/checkin-report', 'CheckinReportController', ['name' => 'checkin-report', 'only' => ['getTable', 'getShow', 'getSummary', 'getPrintSummary', 'getPrint', 'getExportPdf', 'getExportExcel', 'getDelete', 'postDelete']]);
 
     Route::auto('/kms/document', 'KmsDocumentController', ['name' => 'kms-document']);
 

@@ -26,9 +26,30 @@ class BukuPintarController extends Controller
             'pt' => $k->hasPt?->pt_nama,
             'kabupaten' => $k->kebun_kabupaten,
         ])->values();
+
+        // Kebun & distrik eksplisit dari master Users (field baru) ikut disertakan.
+        if ($u->hasKebun && ! $kebuns->contains('id', $u->hasKebun->kebun_id)) {
+            $k = $u->hasKebun;
+            $kebuns->push([
+                'id' => $k->kebun_id,
+                'kebun_nama' => $k->kebun_nama,
+                'nama' => $k->kebun_nama,
+                'distrik' => $k->hasDistrik?->distrik_nama,
+                'distrik_kode' => $k->hasDistrik?->distrik_kode,
+                'region' => $k->hasDistrik?->distrik_keterangan,
+                'pt' => $k->hasPt?->pt_nama,
+                'kabupaten' => $k->kebun_kabupaten,
+            ]);
+        }
         $distriks = $kebuns->map(fn ($k) => array_filter([
             'nama' => $k['distrik'], 'kode' => $k['distrik_kode'], 'region' => $k['region'],
         ]))->filter()->unique('nama')->values()->all();
+        if ($u->hasDistrik && ! collect($distriks)->contains('nama', $u->hasDistrik->distrik_nama)) {
+            $d = $u->hasDistrik;
+            $distriks[] = array_filter([
+                'nama' => $d->distrik_nama, 'kode' => $d->distrik_kode, 'region' => $d->distrik_keterangan,
+            ]);
+        }
         $pts = $kebuns->pluck('pt')->filter()->unique()->values()->all();
 
         return [
@@ -49,7 +70,7 @@ class BukuPintarController extends Controller
             'masa_kerja' => $u->masa_kerja,
             'usia' => $u->usia,
             'avatar_url' => $u->avatar_url ?: null,
-            'unit' => $u->hasKebunList->pluck('kebun_nama')->join(', '),
+            'unit' => $kebuns->pluck('kebun_nama')->join(', '),
             'kebun_list' => $kebuns->all(),
             'distrik_list' => $distriks,
             'distrik' => collect($distriks)->pluck('nama')->join(', ') ?: null,
@@ -62,7 +83,7 @@ class BukuPintarController extends Controller
     /** GET /api/karyawan — ringan untuk HP (search, filter jabatan/status) */
     public function karyawan(Request $request): JsonResponse
     {
-        $q = User::with(['hasJabatan.hasDivisi', 'hasKebunList.hasDistrik', 'hasKebunList.hasPt'])->orderBy('name');
+        $q = User::with(['hasJabatan.hasDivisi', 'hasKebunList.hasDistrik', 'hasKebunList.hasPt', 'hasDistrik', 'hasKebun.hasDistrik', 'hasKebun.hasPt'])->orderBy('name');
         if ($request->filled('q')) {
             $s = '%'.$request->input('q').'%';
             $q->where(fn ($w) => $w->where('name', 'like', $s)->orWhere('nik', 'like', $s)->orWhere('jabatan', 'like', $s)->orWhere('phone', 'like', $s));
@@ -83,7 +104,7 @@ class BukuPintarController extends Controller
     /** GET /api/karyawan/{id} */
     public function karyawanShow(int $id): JsonResponse
     {
-        $u = User::with(['hasJabatan.hasDivisi', 'hasKebunList.hasDistrik', 'hasKebunList.hasPt'])->findOrFail($id);
+        $u = User::with(['hasJabatan.hasDivisi', 'hasKebunList.hasDistrik', 'hasKebunList.hasPt', 'hasDistrik', 'hasKebun.hasDistrik', 'hasKebun.hasPt'])->findOrFail($id);
 
         return response()->json(['data' => $this->userRow($u)]);
     }

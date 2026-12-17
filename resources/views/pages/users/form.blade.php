@@ -15,6 +15,8 @@
                 <x-select col="6" name="role" :options="$role"/>
                 <x-input col="6" name="jabatan" label="Jabatan" placeholder="Mis. Staf Pengadaan" />
                 <x-select col="6" name="user_id_jabatan" label="Posisi Struktural" :options="$jabatanOptions" placeholder="-- Tanpa posisi --" helper="Untuk bagan struktur organisasi." />
+                <x-select col="6" name="user_id_distrik" label="Distrik" :options="$distrikOptions" class="search" placeholder="-- Tanpa distrik --" helper="Fallback HP saat dropdown check-in kosong." />
+                <x-select col="6" name="user_id_kebun" label="Kebun" :options="$kebunOptions" class="search" placeholder="-- Tanpa kebun --" helper="Fallback HP saat dropdown kebun kosong." />
                 <x-input col="4" type="date" name="tanggal_lahir" label="Tanggal Lahir" />
                 <x-input col="4" type="date" name="tanggal_masuk" label="Tanggal Masuk" />
                 <x-select col="4" name="status_karyawan" label="Status Karyawan" :options="$statusKaryawan" />
