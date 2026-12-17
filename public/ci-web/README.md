@@ -3,6 +3,13 @@
 Akses: **`/checkin-web`** (alias: `/checkin`, `/checkin-ios`). Halaman ini installable di iPhone lewat
 **Share → Add to Home Screen** (meta `apple-mobile-web-app-capable` + manifest).
 
+## Pembatasan perangkat
+
+`/checkin-web` dicek di server lewat User-Agent: **Android ditolak** dan mendapat
+halaman `checkin-ios-blocked.blade.php` (link unduh APK). iPhone/iPad tetap masuk,
+desktop sengaja dibolehkan untuk keperluan admin/testing. Kalau mau desktop juga
+ditolak, ubah `$isAndroid` di `routes/web.php` menjadi "bukan iOS".
+
 ## Kenapa ada
 
 - Android memakai aplikasi native `android-app/` (CameraX + Fused GPS + HMAC).
