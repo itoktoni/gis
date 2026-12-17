@@ -169,6 +169,14 @@ class VisitActivity : AppCompatActivity() {
                         visitDropAdapter(d.map { it.name })
                     )
                     refreshFKebunDrop()
+                    // Filter kunjungan ikut distrik akun yang login (mis. Distrik 1).
+                    AreaPreselect.singleDistrik(d, k)?.let { picked ->
+                        selFDistrik = picked.id
+                        findViewById<android.widget.AutoCompleteTextView>(R.id.acFDistrik)
+                            ?.setText(picked.name, false)
+                        refreshFKebunDrop()
+                        renderFiltered()
+                    }
                 }
             } catch (_: Exception) { }
         }

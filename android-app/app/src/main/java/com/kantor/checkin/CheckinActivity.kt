@@ -236,6 +236,20 @@ class CheckinActivity : AppCompatActivity() {
                         dropAdapter(d.map { it.name })
                     )
                     refreshKebunDrop()
+                    // Otomatis pilih distrik/kebun sesuai hak akses akun yang login.
+                    // Multi-distrik (admin/RO) sengaja dibiarkan kosong — tidak ditebak.
+                    AreaPreselect.singleDistrik(d, k)?.let { picked ->
+                        selDistrikId = picked.id
+                        findViewById<android.widget.AutoCompleteTextView>(R.id.acDistrik)
+                            ?.setText(picked.name, false)
+                        refreshKebunDrop()
+                    }
+                    val shown = shownKebuns()
+                    if (shown.size == 1) {
+                        selKebunId = shown[0].id
+                        findViewById<android.widget.AutoCompleteTextView>(R.id.acKebun)
+                            ?.setText(shown[0].name, false)
+                    }
                 }
             } catch (_: Exception) {
                 // Dropdown tetap kosong; check-in jalan tanpa distrik/kebun.
