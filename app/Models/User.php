@@ -90,7 +90,7 @@ class User extends Authenticatable
             'tanggal_masuk' => 'nullable|date',
             'status_karyawan' => 'nullable|string|max:20',
             'kontrak_mulai' => 'nullable|date',
-            'kontrak_selesai' => 'nullable|date|after_or_equal:kontrak_mulai|required_if:status_karyawan,kontrak',
+            'kontrak_selesai' => 'nullable|date|after_or_equal:kontrak_mulai',
             'role' => 'string',
             'jabatan' => 'nullable|string|max:100',
             'user_id_jabatan' => 'nullable|exists:jabatan,jabatan_id',

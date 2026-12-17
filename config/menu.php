@@ -64,6 +64,16 @@ return [
             ],
         ],
         [
+            'label' => 'BBM',
+            'items' => [
+                ['route' => 'bbm-kendaraan.getTable', 'icon' => 'directions_car', 'label' => 'Kendaraan', 'match' => ['bbm-kendaraan.*']],
+                ['route' => 'bbm-pengambilan.getTable', 'icon' => 'local_shipping', 'label' => 'Pengambilan BBM', 'match' => ['bbm-pengambilan.*']],
+                ['route' => 'bbm-jatah.getTable', 'icon' => 'calendar_month', 'label' => 'Jatah Bulanan', 'match' => ['bbm-jatah.*']],
+                ['route' => 'bbm-report.getTable', 'icon' => 'summarize', 'label' => 'Report BBM', 'match' => ['bbm-report.*']],
+                ['route' => 'bbm-verifikasi.getTable', 'icon' => 'fact_check', 'label' => 'Verifikasi Struk', 'match' => ['bbm-verifikasi.*']],
+            ],
+        ],
+        [
             'label' => 'GIS Sawit',
             'items' => [
                 ['route' => 'blok.getTable', 'icon' => 'grid_on', 'label' => 'Blok Sawit', 'match' => ['blok.*']],

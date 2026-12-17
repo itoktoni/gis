@@ -45,6 +45,17 @@ Route::middleware(['auth', 'access'])->group(function () {
 
     Route::auto('/user', 'UsersController', ['name' => 'user']);
 
+    // Management BBM: master kendaraan, pengambilan, dan jatah bulanan.
+    Route::auto('/bbm-kendaraan', 'BbmKendaraanController', ['name' => 'bbm-kendaraan']);
+
+    Route::auto('/bbm-pengambilan', 'BbmPengambilanController', ['name' => 'bbm-pengambilan']);
+
+    Route::auto('/bbm-jatah', 'BbmJatahController', ['name' => 'bbm-jatah', 'only' => ['getTable']]);
+
+    Route::auto('/bbm-report', 'BbmReportController', ['name' => 'bbm-report', 'only' => ['getTable', 'getPrint', 'getExportExcel']]);
+
+    Route::auto('/bbm-verifikasi', 'BbmVerifikasiController', ['name' => 'bbm-verifikasi', 'only' => ['getTable', 'getVerify', 'postVerify', 'getExportPdf']]);
+
     Route::auto('/kebun', 'KebunController', ['name' => 'kebun']);
 
     Route::auto('/blok', 'BlokController', ['name' => 'blok']);

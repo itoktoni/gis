@@ -29,6 +29,11 @@ $allModules = [
     'display',
     'validate',
     'user',
+    'bbm-kendaraan',
+    'bbm-pengambilan',
+    'bbm-jatah',
+    'bbm-report',
+    'bbm-verifikasi',
     'kebun',
     'pt',
     'distrik',
@@ -65,6 +70,7 @@ $allow = [
     'tanaman' => ['dashboard', 'lhp', 'lhp-report', 'kunjungan', 'checkin-report', 'blok'],
     'finance' => ['dashboard', 'voucher', 'voucher-status', 'vendor', 'sppd'],
     'sekretaris' => ['dashboard', 'surat', 'sppd', 'surat-template'],
+    'sdm' => ['dashboard', 'bbm-kendaraan', 'bbm-pengambilan', 'bbm-jatah', 'bbm-report', 'bbm-verifikasi', 'surat', 'sppd', 'surat-template'],
     'distrik' => ['dashboard', 'kebun', 'blok', 'lhp', 'lhp-report', 'masalah', 'masalah-report', 'kunjungan', 'checkin-report'],
 ];
 
