@@ -301,7 +301,7 @@
     }
 
     // Logo APN — sama dengan R.drawable.apn_logo di android-app.
-    const LOGO_URL = '/checkin-ios/apn_logo.png';
+    const LOGO_URL = '/ci-web/apn_logo.png';
     let logoImage = null;
     let logoTried = false;
 

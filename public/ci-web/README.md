@@ -1,6 +1,6 @@
 # Check-In via Web (fallback iOS)
 
-Akses: **`/checkin-ios`** (alias: `/checkin`). Halaman ini installable di iPhone lewat
+Akses: **`/checkin-web`** (alias: `/checkin`, `/checkin-ios`). Halaman ini installable di iPhone lewat
 **Share → Add to Home Screen** (meta `apple-mobile-web-app-capable` + manifest).
 
 ## Kenapa ada
@@ -30,8 +30,11 @@ Akses: **`/checkin-ios`** (alias: `/checkin`). Halaman ini installable di iPhone
   (`https://apnkalteng2.web.id` sudah memenuhi.)
 - Izin **Kamera** dan **Lokasi** harus diberikan di Safari saat diminta.
 - Jam perangkat harus akurat (server toleransi 5 menit untuk check-in online).
-- File: `app.js`, `app.css`, `manifest.webmanifest`, `icon-*.png` — semua di folder ini.
-  Blade: `resources/views/checkin-ios.blade.php`, route di `routes/web.php`.
+- File: `app.js`, `app.css`, `manifest.webmanifest`, `icon-*.png` — semua di folder ini
+  (`public/ci-web/`). Blade: `resources/views/checkin-ios.blade.php`, route di `routes/web.php`.
+- **Jangan samakan URL dengan nama folder aset.** Folder aset sengaja bernama `ci-web`,
+  URL-nya `/checkin-web`. Kalau keduanya `checkin-ios`, nginx mengira URL itu direktori
+  dan membalas 301 → 403 sebelum request sampai ke Laravel.
 
 ## Validasi foto
 

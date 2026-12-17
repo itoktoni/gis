@@ -60,7 +60,7 @@ return [
             'items' => [
                 ['route' => 'kunjungan.getTable', 'icon' => 'push_pin', 'label' => 'Titik Kunjungan', 'match' => ['kunjungan.*']],
                 ['route' => 'checkin-report.getTable', 'icon' => 'fact_check', 'label' => 'Report Check-In', 'match' => ['checkin-report.*']],
-                ['url' => '/checkin-ios', 'icon' => 'photo_camera', 'label' => 'Check-In via Web (iOS)', 'external' => true],
+                ['url' => '/checkin-web', 'icon' => 'photo_camera', 'label' => 'Check-In via Web (iOS)', 'external' => true],
                 ['route' => 'validate.form', 'icon' => 'verified', 'label' => 'Validasi Foto', 'match' => ['validate.*']],
             ],
         ],
@@ -140,7 +140,7 @@ return [
         ],
         'user' => [
             ['route' => 'dashboard', 'icon' => 'home', 'label' => 'Home'],
-            ['url' => '/checkin-ios', 'icon' => 'photo_camera', 'label' => 'Check-In', 'external' => true],
+            ['url' => '/checkin-web', 'icon' => 'photo_camera', 'label' => 'Check-In', 'external' => true],
             ['route' => 'checkin-report.getTable', 'icon' => 'fact_check', 'label' => 'Laporan'],
         ],
         'tanaman' => [
@@ -171,7 +171,7 @@ return [
         'managerkebun' => [
             ['route' => 'dashboard', 'icon' => 'home', 'label' => 'Home'],
             ['route' => 'checkin-report.getTable', 'icon' => 'fact_check', 'label' => 'Laporan'],
-            ['url' => '/checkin-ios', 'icon' => 'photo_camera', 'label' => 'Check-In', 'external' => true],
+            ['url' => '/checkin-web', 'icon' => 'photo_camera', 'label' => 'Check-In', 'external' => true],
             ['route' => 'validate.form', 'icon' => 'verified', 'label' => 'Validasi'],
         ],
     ],

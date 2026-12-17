@@ -40,8 +40,13 @@ Route::post('/validate', [ValidateController::class, 'verify'])->name('validate.
 // Check-in via web — fallback untuk iOS / perangkat tanpa aplikasi native.
 // Halaman ini login & menandatangani payload sendiri, lalu memanggil API yang
 // sama dengan android-app (POST /api/absensi/checkin).
-Route::get('/checkin-ios', fn () => view('checkin-ios'))->name('checkin.ios');
-Route::redirect('/checkin', '/checkin-ios')->name('checkin');
+//
+// PENTING: URL tidak boleh sama dengan nama folder aset di public/, kalau tidak
+// nginx mengira itu direktori dan membalas 301 → 403 (directory index forbidden).
+// Aset ada di public/ci-web/, URL-nya /checkin-web.
+Route::get('/checkin-web', fn () => view('checkin-ios'))->name('checkin.ios');
+Route::redirect('/checkin', '/checkin-web')->name('checkin');
+Route::redirect('/checkin-ios', '/checkin-web'); // alias lama
 
 Route::middleware(['auth', 'access'])->group(function () {
 

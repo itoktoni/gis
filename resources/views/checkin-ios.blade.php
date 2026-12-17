@@ -8,10 +8,10 @@
     <meta name="apple-mobile-web-app-title" content="Check-In">
     <meta name="theme-color" content="#0b6b4a">
     <meta name="format-detection" content="telephone=no">
-    <link rel="apple-touch-icon" href="{{ asset('checkin-ios/icon-180.png') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('checkin-ios/icon.svg') }}">
-    <link rel="manifest" href="{{ asset('checkin-ios/manifest.webmanifest') }}">
-    <link rel="stylesheet" href="{{ asset('checkin-ios/app.css') }}">
+    <link rel="apple-touch-icon" href="{{ asset('ci-web/icon-180.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('ci-web/icon.svg') }}">
+    <link rel="manifest" href="{{ asset('ci-web/manifest.webmanifest') }}">
+    <link rel="stylesheet" href="{{ asset('ci-web/app.css') }}">
     <title>Check-In Lapangan</title>
 </head>
 <body>
@@ -133,6 +133,6 @@
     </div>
 </div>
 
-<script src="{{ asset('checkin-ios/app.js') }}"></script>
+<script src="{{ asset('ci-web/app.js') }}"></script>
 </body>
 </html>
