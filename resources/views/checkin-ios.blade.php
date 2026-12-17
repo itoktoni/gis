@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="{{ asset('ci-web/icon-180.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('ci-web/icon.svg') }}">
     <link rel="manifest" href="{{ asset('ci-web/manifest.webmanifest') }}">
-    <link rel="stylesheet" href="{{ asset('ci-web/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('ci-web/app.css?v=3') }}">
     <title>Check-In Lapangan</title>
 </head>
 <body>
@@ -134,6 +134,6 @@
     </div>
 </div>
 
-<script src="{{ asset('ci-web/app.js') }}"></script>
+<script src="{{ asset('ci-web/app.js?v=3') }}"></script>
 </body>
 </html>

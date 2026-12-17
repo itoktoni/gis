@@ -39,6 +39,17 @@
         return meta ? meta.content : '';
     }
 
+    /** XSRF-TOKEN cookie (tidak HttpOnly) — cadangan bila meta HTML basi. */
+    function csrfCookie() {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+        if (!match) return '';
+        try {
+            return decodeURIComponent(match[1]);
+        } catch (_) {
+            return match[1];
+        }
+    }
+
     /* ------------------------------------------------------------------ */
     /* Util                                                                */
     /* ------------------------------------------------------------------ */
@@ -211,11 +222,21 @@
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': csrfToken(),
+                'X-XSRF-TOKEN': csrfCookie(),
                 Accept: 'application/json',
             },
             credentials: 'same-origin',
         });
-        if (!res.ok) return false;
+        if (!res.ok) {
+            if (res.status === 419) {
+                setStatus('Token sesi tidak cocok. Muat ulang halaman lalu coba lagi.', 'err');
+            } else if (res.status === 401) {
+                setStatus('Browser ini belum punya sesi web. Login dulu di halaman utama, lalu klik menu Check-In.', 'err');
+            } else {
+                setStatus('Gagal membuka sesi web (HTTP ' + res.status + ').', 'err');
+            }
+            return false;
+        }
 
         let data;
         try {
@@ -661,7 +682,6 @@
 
             if (! ready) {
                 $('loginScreen').classList.remove('hidden');
-                setStatus('');
             }
         } finally {
             setBusy(false);
