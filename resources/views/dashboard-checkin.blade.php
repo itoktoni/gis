@@ -5,10 +5,16 @@
                 <h2 class="text-2xl font-bold text-on-surface">Dashboard Kehadiran</h2>
                 <p class="text-sm text-on-surface-variant">Ringkasan check-in Anda • Target {{ $target }}x/hari kerja</p>
             </div>
-            <a href="{{ route('checkin-report.getTable') }}" wire:navigate class="inline-flex items-center gap-2 rounded-lg bg-primary text-on-primary px-4 py-2 text-sm font-semibold hover:bg-primary/90">
-                <span class="material-symbols-outlined text-lg">fact_check</span>
-                Report Check-In
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('checkin.ios') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-lg border border-primary text-primary px-4 py-2 text-sm font-semibold hover:bg-primary/10">
+                    <span class="material-symbols-outlined text-lg">photo_camera</span>
+                    Check-In via Web (iOS)
+                </a>
+                <a href="{{ route('checkin-report.getTable') }}" wire:navigate class="inline-flex items-center gap-2 rounded-lg bg-primary text-on-primary px-4 py-2 text-sm font-semibold hover:bg-primary/90">
+                    <span class="material-symbols-outlined text-lg">fact_check</span>
+                    Report Check-In
+                </a>
+            </div>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">

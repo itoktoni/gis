@@ -3,10 +3,12 @@
         return {
             drawerOpen: false,
             sidebarOpen: true,
+            hasChrome: {{ auth()->check() ? 'true' : 'false' }},
             notifications: [],
             unreadCount: 0,
 
             init() {
+                if (! this.hasChrome) return; // halaman publik (mis. /validate) tanpa header/sidebar
                 this.fetchNotifications();
                 window.addEventListener('new-notification', (e) => this.handleRealtimeNotification(e.detail));
             },

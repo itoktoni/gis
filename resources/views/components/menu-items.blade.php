@@ -22,7 +22,13 @@
 
 @foreach($menu as $section)
     @php
-        $visible = collect($section['items'] ?? [])->reject(fn ($item) => $isBlocked($item['route'] ?? ''));
+        $visible = collect($section['items'] ?? [])->reject(function ($item) use ($isBlocked) {
+            if (! empty($item['external'])) {
+                return false; // halaman web app mandiri, bukan modul CRUD → lolos permission
+            }
+
+            return $isBlocked($item['route'] ?? '');
+        });
     @endphp
     @if($visible->isEmpty())
         @continue
@@ -32,16 +38,17 @@
     @endif
     @foreach($visible as $item)
         @php
-            $routeName = $item['route'];
-            $url = route($routeName);
+            $external = ! empty($item['external']);
+            $routeName = $item['route'] ?? null;
+            $url = $external ? ($item['url'] ?? route($routeName)) : route($routeName);
             $matchRoutes = $item['match'] ?? [];
-            $isActive = request()->routeIs($routeName)
+            $isActive = ! $external && (request()->routeIs($routeName)
                 || request()->routeIs($routeName . '.*')
-                || collect($matchRoutes)->contains(fn ($m) => request()->routeIs($m));
+                || collect($matchRoutes)->contains(fn ($m) => request()->routeIs($m)));
         @endphp
         <a
             href="{{ $url }}"
-            wire:navigate
+            @if($external) target="_blank" rel="noopener" @else wire:navigate @endif
             @if($mobile) @click="drawerOpen = false" @endif
             class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all {{ $mobile ? '' : 'group' }} {{ $isActive ? 'bg-primary text-on-primary font-semibold' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface' }}"
         >

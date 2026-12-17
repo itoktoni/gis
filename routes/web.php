@@ -30,12 +30,20 @@ Route::middleware('auth')->post('/centrifugo/token', function (Request $request)
     ]);
 });
 
+// Validasi foto bersifat publik (lihat docblock ValidateController::form).
+// Web app iOS login via token API, bukan sesi web — jadi form upload tidak boleh
+// berada di dalam middleware auth. Logika validasi tetap memakai ValidationService.
 Route::get('/validate/{id}', [ValidateController::class, 'show'])->name('validate.byId');
+Route::get('/validate', [ValidateController::class, 'form'])->name('validate.form');
+Route::post('/validate', [ValidateController::class, 'verify'])->name('validate.check');
+
+// Check-in via web — fallback untuk iOS / perangkat tanpa aplikasi native.
+// Halaman ini login & menandatangani payload sendiri, lalu memanggil API yang
+// sama dengan android-app (POST /api/absensi/checkin).
+Route::get('/checkin-ios', fn () => view('checkin-ios'))->name('checkin.ios');
+Route::redirect('/checkin', '/checkin-ios')->name('checkin');
 
 Route::middleware(['auth', 'access'])->group(function () {
-
-    Route::get('/validate', [ValidateController::class, 'form'])->name('validate.form');
-    Route::post('/validate', [ValidateController::class, 'verify'])->name('validate.check');
 
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
